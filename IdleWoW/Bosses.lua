@@ -5,8 +5,8 @@
 --   zoom         optional camera distance (default 1): above 1 pulls back for huge models,
 --                below 1 moves closer for models that look small
 --   lift         optional vertical position (default 0): positive raises the model
---   facing       optional starting rotation in degrees (default 0 = facing the camera;
---                positive and negative values turn opposite ways)
+--   facing       optional starting rotation in degrees (default Config.defaultFacing = 20;
+--                0 faces the camera, positive and negative values turn opposite ways)
 -- Find good values in game with: /iw tune zoom|lift|facing <number>
 -- All of these were verified to load on WoW Forever with the IdleWoW_Probe test addon.
 -- Removed: Hakkar (14834), whose model shows up broken in the game window.
@@ -20,8 +20,8 @@ ns.Bosses = {
     { name = "Golemagg the Incinerator", npc = 11988 },
     { name = "Majordomo Executus", npc = 12018 },
     { name = "Ragnaros", npc = 11502, zoom = 1.01 },
-    { name = "Onyxia", npc = 10184, facing = 20 },
-    { name = "Razorgore the Untamed", npc = 12435, facing = 20 },
+    { name = "Onyxia", npc = 10184 },
+    { name = "Razorgore the Untamed", npc = 12435 },
     { name = "Vaelastrasz the Corrupt", npc = 13020 },
     { name = "Chromaggus", npc = 14020 },
     { name = "Nefarian", npc = 11583, zoom = 0.5, lift = 1.5 },

@@ -16,5 +16,6 @@ ns.Config = {
     maxKillsPerAdvance = 100000, -- safety cap for one Game.Advance call
 
     -- Display
+    defaultFacing = 20,          -- boss model rotation in degrees, unless a boss sets its own
     raiderFloaterInterval = 1.0, -- Raider damage is grouped into one floating number this often
 }

@@ -90,10 +90,10 @@ end
 ---------------------------------------------------------------------------
 local tuned -- live overrides from /iw tune: { index, zoom?, lift?, facing? }, current boss only
 
--- zoom (camera distance), lift (vertical position), facing (degrees, 0 = toward the camera)
+-- zoom (camera distance), lift (vertical position), facing (degrees; 0 = toward the camera)
 local function framing()
     local boss = currentBoss()
-    local zoom, lift, facing = boss.zoom or 1, boss.lift or 0, boss.facing or 0
+    local zoom, lift, facing = boss.zoom or 1, boss.lift or 0, boss.facing or ns.Config.defaultFacing
     if tuned and tuned.index == state.boss.index then
         zoom, lift, facing = tuned.zoom or zoom, tuned.lift or lift, tuned.facing or facing
     end

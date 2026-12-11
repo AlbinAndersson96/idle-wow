@@ -191,7 +191,7 @@ test("boss_facing_applied_in_degrees_and_reset", function()
     near(model._facing, math.pi / 2)
     IdleWoWDB.boss.index = bossIndex(ns, "Garr") -- a boss with default framing
     ns.UI.ShowSpawn()
-    eq(model._facing, 0)
+    near(model._facing, math.rad(20)) -- Config.defaultFacing
 end)
 
 test("tune_facing", function()

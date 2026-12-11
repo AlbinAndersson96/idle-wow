@@ -34,6 +34,7 @@ test("config_spec_values", function()
     eq(c.baseClickDamage, 1); eq(c.killBonusFraction, 0.25); eq(c.bossBaseHp, 60); eq(c.bossHpExponent, 1.5)
     eq(c.respawnSeconds, 1.2); eq(c.offlineCapSeconds, 8 * 3600); eq(c.maxKillsPerAdvance, 100000)
     eq(c.raiderFloaterInterval, 1.0)
+    eq(c.defaultFacing, 20)
 end)
 
 local function bossNamed(name)
