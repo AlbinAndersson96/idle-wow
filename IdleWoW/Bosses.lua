@@ -8,7 +8,8 @@
 --   facing       optional starting rotation in degrees (default 0 = facing the camera;
 --                positive and negative values turn opposite ways)
 -- Find good values in game with: /iw tune zoom|lift|facing <number>
--- All 18 were verified to load on WoW Forever with the IdleWoW_Probe test addon.
+-- All of these were verified to load on WoW Forever with the IdleWoW_Probe test addon.
+-- Removed: Hakkar (14834), whose model shows up broken in the game window.
 local ADDON, ns = ...
 
 ns.Bosses = {
@@ -24,7 +25,6 @@ ns.Bosses = {
     { name = "Vaelastrasz the Corrupt", npc = 13020 },
     { name = "Chromaggus", npc = 14020 },
     { name = "Nefarian", npc = 11583, zoom = 0.5, lift = 1.5 },
-    { name = "Hakkar", npc = 14834, zoom = 0.5 },
     { name = "Princess Huhuran", npc = 15509 },
     { name = "C'Thun", npc = 15727, noDeathAnim = true, zoom = 2.2 },
     { name = "Patchwerk", npc = 16028 },

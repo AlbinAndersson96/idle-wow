@@ -20,7 +20,7 @@ test("spec_upgrade_values", function()
 end)
 
 test("bosses_valid", function()
-    eq(#ns.Bosses, 18)
+    eq(#ns.Bosses, 17)
     local seen = {}
     for _, b in ipairs(ns.Bosses) do
         truthy(type(b.name) == "string" and type(b.npc) == "number", tostring(b.name))
@@ -47,9 +47,8 @@ test("boss_zoom_values_valid", function()
 end)
 
 test("oversized_and_undersized_models_are_reframed", function()
-    -- C'Thun filled the stage (camera must pull back); Hakkar and Nefarian looked tiny.
+    -- C'Thun filled the stage (camera must pull back); Nefarian looked tiny.
     truthy((bossNamed("C'Thun").zoom or 1) > 1, "C'Thun zoomed out")
-    truthy((bossNamed("Hakkar").zoom or 1) < 1, "Hakkar zoomed in")
     truthy((bossNamed("Nefarian").zoom or 1) < 1, "Nefarian zoomed in")
 end)
 
@@ -64,4 +63,8 @@ test("boss_facing_values_valid", function()
     for _, b in ipairs(ns.Bosses) do
         truthy(b.facing == nil or (type(b.facing) == "number" and b.facing == b.facing), b.name .. " facing")
     end
+end)
+
+test("hakkar_removed_broken_model", function()
+    eq(bossNamed("Hakkar"), nil)
 end)
