@@ -1,0 +1,56 @@
+-- Saved data: load/repair and offline credit. Pure Lua, no WoW API.
+local ADDON, ns = ...
+
+local Save = {}
+ns.Save = Save
+
+Save.VERSION = 1
+
+local function isAmount(v) -- finite number >= 0
+    return type(v) == "number" and v == v and v >= 0 and v < math.huge
+end
+
+local function isCount(v) -- whole number >= 0
+    return isAmount(v) and math.floor(v) == v
+end
+
+local function bossValid(boss)
+    return type(boss) == "table"
+        and isCount(boss.index) and boss.index >= 1 and boss.index <= #ns.Bosses
+        and isAmount(boss.maxHp) and boss.maxHp > 0
+        and isAmount(boss.hp) and boss.hp <= boss.maxHp
+end
+
+-- Returns `db` repaired in place (or a fresh table if db isn't a table). Anything missing
+-- or invalid is reset to a safe default; unknown upgrade ids are kept for forward compat.
+function Save.Load(db, rng)
+    if type(db) ~= "table" then db = {} end
+    db.version = Save.VERSION
+    if not isAmount(db.gold) then db.gold = 0 end
+    if not isCount(db.kills) then db.kills = 0 end
+    if not isAmount(db.respawn) then db.respawn = 0 end
+
+    if type(db.owned) ~= "table" then db.owned = {} end
+    for id, count in pairs(db.owned) do
+        if not isCount(count) then db.owned[id] = nil end
+    end
+
+    if not bossValid(db.boss) then
+        db.boss = nil
+        ns.Game.SpawnBoss(db, rng)
+    end
+    return db
+end
+
+-- Credits Raider progress for the time since the last logout (capped). Returns the report
+-- { seconds, kills, gold } and stores it in state.away, or nil if there's nothing to credit.
+function Save.OfflineCredit(state, now, rng)
+    if not isAmount(state.lastSeen) or not isAmount(now) or now <= state.lastSeen then return nil end
+    if ns.Game.RaiderDps(state) <= 0 then return nil end
+
+    local seconds = math.min(now - state.lastSeen, ns.Config.offlineCapSeconds)
+    local r = ns.Game.Advance(state, seconds, rng, true)
+    local report = { seconds = seconds, kills = r.kills, gold = r.gold }
+    state.away = report
+    return report
+end

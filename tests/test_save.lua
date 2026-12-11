@@ -1,0 +1,64 @@
+local H = dofile("tests/helpers.lua")
+local ns = H.loadAddon(H.PURE)
+local S = ns.Save or {}
+local first = function() return 1 end
+
+test("load_nil_gives_fresh_state", function()
+    local s = S.Load(nil, first)
+    eq(s.version, 1); eq(s.gold, 0); eq(s.kills, 0); eq(s.boss.maxHp, 60); eq(s.boss.hp, 60)
+    eq(s.respawn, 0); eq(type(s.owned), "table")
+end)
+
+test("load_repairs_bad_data", function()
+    local s = S.Load({
+        gold = 0 / 0, kills = -3,
+        owned = { gear = 2, buff = "x", raider = 1.5, future = 4 },
+        boss = { index = 999, hp = 5, maxHp = 5 },
+    }, first)
+    eq(s.gold, 0); eq(s.kills, 0)
+    eq(s.owned.gear, 2); eq(s.owned.buff, nil); eq(s.owned.raider, nil); eq(s.owned.future, 4)
+    truthy(s.boss.index >= 1 and s.boss.index <= #ns.Bosses); eq(s.boss.maxHp, 60)
+end)
+
+test("load_repairs_wrong_types", function()
+    local s = S.Load({ gold = "lots", owned = "none", boss = "dragon", respawn = -1 }, first)
+    eq(s.gold, 0); eq(type(s.owned), "table"); eq(s.boss.maxHp, 60); eq(s.respawn, 0)
+    local t = S.Load("garbage", first); eq(t.gold, 0)
+end)
+
+test("load_keeps_good_data", function()
+    local db = { version = 1, gold = 123, kills = 4, owned = { raider = 2 },
+                 boss = { index = 3, hp = 10, maxHp = 600 }, respawn = 0 }
+    local s = S.Load(db, first)
+    truthy(s == db); eq(s.gold, 123); eq(s.boss.hp, 10); eq(s.boss.index, 3); eq(s.owned.raider, 2)
+end)
+
+test("offline_credit_one_hour", function()
+    local s = H.newState(ns, { owned = { raider = 10 }, lastSeen = 1000 })
+    local r = S.OfflineCredit(s, 1000 + 3600, first)
+    eq(r.seconds, 3600); eq(r.kills, 18)
+    near(r.gold, 44828.02276405416, 1e-4); near(s.boss.hp, 4281.235851853038, 1e-4)
+    truthy(s.away == r)
+end)
+
+test("offline_capped_at_8h", function()
+    local s = H.newState(ns, { owned = { raider = 1 }, lastSeen = 0 })
+    eq(S.OfflineCredit(s, 10 * 3600, first).seconds, 8 * 3600)
+end)
+
+test("offline_finishes_pending_respawn_first", function()
+    local s = H.newState(ns, { owned = { raider = 1 }, lastSeen = 0, respawn = 0.8, kills = 1 })
+    s.boss.hp = 0
+    S.OfflineCredit(s, 10, first)
+    eq(s.respawn, 0); near(s.boss.maxHp, 169.7056274847714); near(s.boss.hp, s.boss.maxHp - 10)
+end)
+
+test("offline_no_credit_cases", function()
+    local s = H.newState(ns, { owned = { raider = 5 }, gold = 9 })
+    eq(S.OfflineCredit(s, 5000, first), nil)                     -- no lastSeen
+    s.lastSeen = 6000
+    eq(S.OfflineCredit(s, 5000, first), nil)                     -- clock went backwards
+    local z = H.newState(ns, { lastSeen = 0 })
+    eq(S.OfflineCredit(z, 5000, first), nil)                     -- no raiders
+    eq(s.gold, 9); eq(s.away, nil)
+end)
