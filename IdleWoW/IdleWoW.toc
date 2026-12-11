@@ -11,3 +11,4 @@ Config.lua
 Upgrades.lua
 Bosses.lua
 Format.lua
+Game.lua
