@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: IdleWoW Probe
+## Notes: Capability test for an idle game addon. /iwp to open.
+## Author: albin
+## Version: 0.1.0
+## SavedVariables: IdleWoWProbeDB
+## IconTexture: Interface\Icons\INV_Misc_Coin_02
+
+Probe.lua
+ModelProbe.lua
