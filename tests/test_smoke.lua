@@ -47,3 +47,40 @@ test("ui_builds_and_updates", function()
     ns.UI.Toggle()
     eq(ns.UI.IsShown(), false)
 end)
+
+test("core_full_session", function()
+    Stub.install()
+    Stub.now = 3600
+    IdleWoWDB = { lastSeen = 0, owned = { raider = 5 } }
+    local files = {}
+    for _, f in ipairs(H.PURE) do files[#files + 1] = f end
+    files[#files + 1] = "UI"
+    files[#files + 1] = "Core"
+    H.loadAddon(files)
+
+    local core
+    for _, f in ipairs(Stub.frames) do
+        if f._scripts.OnEvent then core = f end
+    end
+    truthy(core, "Core registered an event frame")
+    Stub.fire(core, "OnUpdate", 1 / 60) -- before load: must not error
+    Stub.fire(core, "OnEvent", "ADDON_LOADED", "SomeOtherAddon")
+    Stub.fire(core, "OnEvent", "ADDON_LOADED", "IdleWoW")
+    eq(IdleWoWDB.version, 1)
+    truthy(IdleWoWDB.away, "offline report stored")
+    eq(IdleWoWDB.away.seconds, 3600)
+
+    SlashCmdList.IDLEWOW("")
+    truthy(IdleWoWFrame:IsShown(), "slash command opened the window")
+    local model = Stub.framesOfKind("PlayerModel")[1]
+    for _ = 1, 3 do Stub.fire(model, "OnMouseDown", "LeftButton") end
+    for _ = 1, 600 do Stub.fire(core, "OnUpdate", 1 / 60) end
+    truthy(IdleWoWDB.gold > 0, "gold earned")
+    truthy(IdleWoWDB.kills >= 1, "kills happened")
+
+    IdleWoW_OnAddonCompartmentClick()
+    eq(IdleWoWFrame:IsShown(), false)
+
+    Stub.fire(core, "OnEvent", "PLAYER_LOGOUT")
+    eq(IdleWoWDB.lastSeen, 3600)
+end)

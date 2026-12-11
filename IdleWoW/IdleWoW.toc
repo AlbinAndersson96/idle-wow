@@ -14,3 +14,4 @@ Format.lua
 Game.lua
 Save.lua
 UI.lua
+Core.lua
