@@ -1,0 +1,90 @@
+-- A stand-in for the WoW API, just enough to load and drive the UI/Core files outside the
+-- game. Widgets accept any method call; a few return values the addon depends on.
+local Stub = { frames = {}, now = 0, cursor = { 0, 0 } }
+
+local function widget(kind, name, parent)
+    local w = { _kind = kind, _name = name, _parent = parent, _scripts = {}, _shown = true }
+    local methods = {
+        GetName = function(self) return self._name end,
+        GetParent = function(self) return self._parent end,
+        GetObjectType = function(self) return self._kind end,
+        GetCenter = function() return 0, 0 end,
+        GetEffectiveScale = function() return 1 end,
+        GetWidth = function() return 100 end,
+        GetHeight = function() return 100 end,
+        GetPoint = function() return "CENTER", nil, "CENTER", 0, 0 end,
+        GetModelFileID = function() return 1 end,
+        HasAnimation = function() return true end,
+        GetAlpha = function() return 1 end,
+        GetFrameLevel = function() return 1 end,
+        IsShown = function(self) return self._shown end,
+        IsVisible = function(self) return self._shown end,
+        Show = function(self)
+            self._shown = true
+            if self._scripts.OnShow then self._scripts.OnShow(self) end
+        end,
+        Hide = function(self)
+            self._shown = false
+            if self._scripts.OnHide then self._scripts.OnHide(self) end
+        end,
+        SetShown = function(self, v) if v then self:Show() else self:Hide() end end,
+        SetScript = function(self, script, fn) self._scripts[script] = fn end,
+        GetScript = function(self, script) return self._scripts[script] end,
+        HookScript = function(self, script, fn) self._scripts[script] = fn end,
+        CreateFontString = function(self) return widget("FontString", nil, self) end,
+        CreateTexture = function(self) return widget("Texture", nil, self) end,
+        CreateLine = function(self) return widget("Line", nil, self) end,
+        CreateAnimationGroup = function(self) return widget("AnimationGroup", nil, self) end,
+    }
+    return setmetatable(w, {
+        __index = function(_, key)
+            return methods[key] or function() end
+        end,
+    })
+end
+Stub.widget = widget
+
+function Stub.fire(frame, script, ...)
+    local fn = frame._scripts[script]
+    assert(fn, "no " .. script .. " script on " .. tostring(frame._kind))
+    return fn(frame, ...)
+end
+
+-- All frames created with a given type, in creation order.
+function Stub.framesOfKind(kind)
+    local out = {}
+    for _, f in ipairs(Stub.frames) do
+        if f._kind == kind then out[#out + 1] = f end
+    end
+    return out
+end
+
+function Stub.install()
+    Stub.frames = {}
+    _G.CreateFrame = function(kind, name, parent)
+        local f = widget(kind, name, parent)
+        Stub.frames[#Stub.frames + 1] = f
+        if name then _G[name] = f end
+        return f
+    end
+    _G.UIParent = widget("Frame", "UIParent")
+    _G.GameTooltip = widget("GameTooltip", "GameTooltip")
+    _G.UISpecialFrames = {}
+    _G.SlashCmdList = {}
+    _G.GetCursorPosition = function() return Stub.cursor[1], Stub.cursor[2] end
+    _G.GetTime = function() return Stub.now end
+    _G.time = function() return Stub.now end
+    _G.C_Timer = {
+        After = function(_, fn) fn() end,
+        NewTimer = function(_, fn) fn(); return { Cancel = function() end } end,
+    }
+    _G.tinsert, _G.tremove, _G.wipe = table.insert, table.remove, function(t)
+        for k in pairs(t) do t[k] = nil end
+        return t
+    end
+    _G.print = function() end
+    _G.RED_FONT_COLOR = { r = 1, g = 0.1, b = 0.1 }
+    _G.NORMAL_FONT_COLOR = { r = 1, g = 0.82, b = 0 }
+end
+
+return Stub

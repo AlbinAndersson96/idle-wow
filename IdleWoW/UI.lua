@@ -1,0 +1,400 @@
+-- The game window (layout A): boss stage on the left, scrolling upgrade list on the right.
+-- Reads the state for display and reports clicks through handlers; it never changes game
+-- rules itself (except clearing state.away once that message has been seen through a kill).
+local ADDON, ns = ...
+
+local UI = {}
+ns.UI = UI
+
+local Format = ns.Format
+
+local WIN_W, WIN_H = 620, 420
+local LEFT_X, TOP_Y = 14, -62
+local STAGE_W, STAGE_H = 340, 250
+local ROW_H, ROW_GAP = 46, 4
+
+local ANIM_STAND, ANIM_DEATH, ANIM_DEAD, ANIM_HIT = 0, 1, 6, 9
+local HIT_ANIM_SECONDS = 0.4
+local SHAKE_SECONDS, SHAKE_PIXELS = 0.15, 3
+local FLOATER_SECONDS, FLOATER_RISE = 1.0, 60
+local MODEL_CHECK_SECONDS = 1.0
+local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
+
+local state, handlers
+local win, holder, overlay, model, fallbackIcon
+local goldText, rateText, nameText, hpFill, hpText, statsText, awayText
+local rows = {}
+
+-- Timers driven by UI.Update
+local shakeLeft, hitAnimLeft, fadeLeft, modelCheckLeft = 0, 0, 0, 0
+local raiderPending, raiderTimer = 0, 0
+
+---------------------------------------------------------------------------
+-- Helpers
+---------------------------------------------------------------------------
+local function currentBoss()
+    return ns.Bosses[state.boss.index] or ns.Bosses[1]
+end
+
+local function durationText(seconds)
+    local h = math.floor(seconds / 3600)
+    local m = math.floor((seconds % 3600) / 60)
+    if h > 0 then return ("%dh %02dm"):format(h, m) end
+    return ("%dm"):format(m)
+end
+
+local function placeHolder(dx, dy)
+    holder:ClearAllPoints()
+    holder:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_X + dx, TOP_Y + dy)
+end
+
+---------------------------------------------------------------------------
+-- Floating numbers (pooled)
+---------------------------------------------------------------------------
+local floaters, freeFloaters = {}, {}
+
+local function spawnFloater(text, x, y, big)
+    local fs = tremove(freeFloaters)
+    if not fs then fs = overlay:CreateFontString(nil, "OVERLAY") end
+    fs:SetFontObject(big and "GameFontNormalHuge" or "GameFontHighlight")
+    if big then fs:SetTextColor(1, 0.82, 0) else fs:SetTextColor(0.85, 0.85, 0.85) end
+    fs:SetText(text)
+    fs.x, fs.y, fs.age, fs.baseAlpha = x, y, 0, big and 1 or 0.7
+    fs:SetAlpha(fs.baseAlpha)
+    fs:ClearAllPoints()
+    fs:SetPoint("CENTER", overlay, "CENTER", x, y)
+    fs:Show()
+    floaters[#floaters + 1] = fs
+end
+
+local function updateFloaters(dt)
+    for i = #floaters, 1, -1 do
+        local fs = floaters[i]
+        fs.age = fs.age + dt
+        if fs.age >= FLOATER_SECONDS then
+            fs:Hide()
+            floaters[i] = floaters[#floaters]
+            floaters[#floaters] = nil
+            freeFloaters[#freeFloaters + 1] = fs
+        else
+            fs.y = fs.y + FLOATER_RISE * dt
+            fs:SetAlpha(fs.baseAlpha * (1 - fs.age / FLOATER_SECONDS))
+            fs:ClearAllPoints()
+            fs:SetPoint("CENTER", overlay, "CENTER", fs.x, fs.y)
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Boss model
+---------------------------------------------------------------------------
+local function loadModel()
+    local boss = currentBoss()
+    fallbackIcon:Hide()
+    model:SetAlpha(1)
+    model:ClearModel()
+    model:SetCreature(boss.npc)
+    model:SetCamDistanceScale(boss.zoom or 1)
+    model:SetFacing(0)
+    model:SetAnimation(state.respawn > 0 and ANIM_DEAD or ANIM_STAND)
+    nameText:SetText(boss.name)
+    hitAnimLeft, fadeLeft = 0, 0
+    modelCheckLeft = MODEL_CHECK_SECONDS
+end
+
+local function checkModelLoaded()
+    local fileID = model:GetModelFileID()
+    if not fileID or fileID == 0 then
+        fallbackIcon:Show()
+    end
+end
+
+---------------------------------------------------------------------------
+-- Building the window
+---------------------------------------------------------------------------
+local function savePosition()
+    local point, _, relativePoint, x, y = win:GetPoint()
+    state.window = { point, relativePoint, x, y }
+end
+
+local function createWindow()
+    win = CreateFrame("Frame", "IdleWoWFrame", UIParent, "BasicFrameTemplateWithInset")
+    win:SetSize(WIN_W, WIN_H)
+    win:SetFrameStrata("HIGH")
+    win:SetClampedToScreen(true)
+    win:SetMovable(true)
+    win:EnableMouse(true)
+    win:RegisterForDrag("LeftButton")
+    win:SetScript("OnDragStart", win.StartMoving)
+    win:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        savePosition()
+    end)
+    local w = state.window
+    if type(w) == "table" and w[1] then
+        win:SetPoint(w[1], UIParent, w[2], w[3], w[4])
+    else
+        win:SetPoint("CENTER")
+    end
+    win:Hide()
+    tinsert(UISpecialFrames, "IdleWoWFrame")
+
+    local title = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    title:SetPoint("TOP", 0, -5)
+    title:SetText("IdleWoW")
+end
+
+local function createLeftColumn()
+    goldText = win:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+    goldText:SetPoint("TOPLEFT", LEFT_X, -32)
+    rateText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    rateText:SetPoint("BOTTOMLEFT", goldText, "BOTTOMRIGHT", 8, 2)
+
+    holder = CreateFrame("Frame", nil, win)
+    holder:SetSize(STAGE_W, STAGE_H)
+    holder:SetClipsChildren(true)
+    placeHolder(0, 0)
+
+    local bg = holder:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0.10, 0.05, 0.03, 1)
+
+    model = CreateFrame("PlayerModel", nil, holder)
+    model:SetAllPoints()
+    model:EnableMouse(true)
+    model:SetScript("OnMouseDown", function()
+        handlers.onBossClick()
+    end)
+
+    overlay = CreateFrame("Frame", nil, holder)
+    overlay:SetAllPoints()
+    overlay:SetFrameLevel(model:GetFrameLevel() + 5)
+
+    fallbackIcon = overlay:CreateTexture(nil, "ARTWORK")
+    fallbackIcon:SetTexture(FALLBACK_ICON)
+    fallbackIcon:SetSize(96, 96)
+    fallbackIcon:SetPoint("CENTER")
+    fallbackIcon:Hide()
+
+    awayText = overlay:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    awayText:SetPoint("TOP", 0, -6)
+    awayText:SetWidth(STAGE_W - 20)
+    awayText:SetTextColor(0.5, 1, 0.5)
+    awayText:Hide()
+
+    nameText = win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    nameText:SetPoint("TOP", holder, "BOTTOM", 0, -6)
+
+    local hpBg = win:CreateTexture(nil, "ARTWORK")
+    hpBg:SetColorTexture(0.25, 0.04, 0.03, 1)
+    hpBg:SetSize(STAGE_W, 16)
+    hpBg:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_X, TOP_Y - STAGE_H - 28)
+    hpFill = win:CreateTexture(nil, "OVERLAY")
+    hpFill:SetColorTexture(0.8, 0.13, 0.1, 1)
+    hpFill:SetPoint("TOPLEFT", hpBg)
+    hpFill:SetHeight(16)
+    hpText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hpText:SetPoint("CENTER", hpBg)
+    hpText:SetDrawLayer("OVERLAY", 7)
+
+    statsText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    statsText:SetPoint("TOPLEFT", hpBg, "BOTTOMLEFT", 0, -8)
+end
+
+local function showTooltip(row)
+    local u = row.upgrade
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:SetText(u.name, 1, 1, 1)
+    GameTooltip:AddLine(u.description, 1, 0.82, 0, true)
+    GameTooltip:AddLine(("Owned: %d"):format(state.owned[u.id] or 0), 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(("Cost: %s gold"):format(Format.Short(math.ceil(ns.Game.UpgradeCost(state, u.id)))),
+        0.8, 0.8, 0.8)
+    GameTooltip:Show()
+end
+
+local function createRow(parent, upgrade, index, width)
+    local row = CreateFrame("Button", nil, parent)
+    row.upgrade = upgrade
+    row:SetSize(width, ROW_H)
+    row:SetPoint("TOPLEFT", 0, -(index - 1) * (ROW_H + ROW_GAP))
+
+    local bg = row:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0, 0, 0, 0.4)
+    local hl = row:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 0.82, 0, 0.12)
+
+    local icon = row:CreateTexture(nil, "ARTWORK")
+    icon:SetTexture(upgrade.icon)
+    icon:SetSize(36, 36)
+    icon:SetPoint("LEFT", 5, 0)
+
+    local name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, 0)
+    name:SetText(upgrade.name)
+
+    local desc = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    desc:SetPoint("LEFT", icon, "RIGHT", 8, -1)
+    desc:SetText(upgrade.description)
+
+    row.cost = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.cost:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 8, 0)
+
+    row.owned = row:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    row.owned:SetPoint("RIGHT", -8, 0)
+
+    row:SetScript("OnClick", function() handlers.onBuy(upgrade.id) end)
+    row:SetScript("OnEnter", showTooltip)
+    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return row
+end
+
+local function createRightColumn()
+    local x = LEFT_X + STAGE_W + 14
+    local title = win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", x, -34)
+    title:SetText("Upgrades")
+
+    local scroll = CreateFrame("ScrollFrame", nil, win, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", x, TOP_Y)
+    scroll:SetPoint("BOTTOMRIGHT", -32, 14)
+    local width = WIN_W - x - 32
+
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(width, #ns.Upgrades * (ROW_H + ROW_GAP))
+    scroll:SetScrollChild(content)
+
+    for i, upgrade in ipairs(ns.Upgrades) do
+        rows[i] = createRow(content, upgrade, i, width)
+    end
+end
+
+---------------------------------------------------------------------------
+-- Public API
+---------------------------------------------------------------------------
+function UI.Create(gameState, gameHandlers)
+    state, handlers = gameState, gameHandlers
+    createWindow()
+    createLeftColumn()
+    createRightColumn()
+    win:SetScript("OnShow", function()
+        raiderPending, raiderTimer = 0, 0
+        loadModel()
+        UI.Refresh()
+    end)
+end
+
+function UI.Toggle()
+    win:SetShown(not win:IsShown())
+end
+
+function UI.IsShown()
+    return win ~= nil and win:IsShown()
+end
+
+function UI.Refresh()
+    local Game = ns.Game
+    goldText:SetText(Format.Short(state.gold) .. " gold")
+    rateText:SetText(("+%s/sec"):format(Format.Short(Game.RaiderDps(state))))
+
+    local boss = state.boss
+    local pct = boss.maxHp > 0 and boss.hp / boss.maxHp or 0
+    hpFill:SetWidth(math.max(1, STAGE_W * pct))
+    hpFill:SetShown(boss.hp > 0)
+    hpText:SetText(("%s / %s"):format(Format.Short(math.ceil(boss.hp)), Format.Short(math.ceil(boss.maxHp))))
+
+    statsText:SetText(("Click %s     Raiders %s/s     Kills %s"):format(
+        Format.Short(Game.ClickDamage(state)), Format.Short(Game.RaiderDps(state)), Format.Short(state.kills)))
+
+    for _, row in ipairs(rows) do
+        local id = row.upgrade.id
+        local affordable = Game.CanAfford(state, id)
+        row.owned:SetText(state.owned[id] or 0)
+        row.cost:SetText(Format.Short(math.ceil(Game.UpgradeCost(state, id))) .. " gold")
+        if affordable then row.cost:SetTextColor(1, 0.82, 0) else row.cost:SetTextColor(1, 0.25, 0.25) end
+        row:SetAlpha(affordable and 1 or 0.5)
+    end
+end
+
+-- A click landed: floater at the cursor, shake, hit or death animation.
+function UI.ShowHit(amount, killed)
+    if not UI.IsShown() then return end
+    local cx, cy = GetCursorPosition()
+    local scale = overlay:GetEffectiveScale()
+    local ox, oy = overlay:GetCenter()
+    spawnFloater(Format.Short(amount), cx / scale - ox, cy / scale - oy, true)
+    shakeLeft = SHAKE_SECONDS
+
+    if killed then
+        if currentBoss().noDeathAnim then
+            fadeLeft = ns.Config.respawnSeconds
+        else
+            model:SetAnimation(ANIM_DEATH)
+        end
+        hitAnimLeft = 0
+    else
+        model:SetAnimation(ANIM_HIT)
+        hitAnimLeft = HIT_ANIM_SECONDS
+    end
+end
+
+-- Raider damage arrives every frame; it's shown as one small floater per interval.
+function UI.AddRaiderDamage(amount)
+    raiderPending = raiderPending + amount
+end
+
+-- A new boss appeared.
+function UI.ShowSpawn()
+    if state.away then
+        state.away = nil
+        awayText:Hide()
+    end
+    if UI.IsShown() then
+        loadModel()
+        UI.Refresh()
+    end
+end
+
+function UI.ShowAway(report)
+    awayText:SetText(("While you were away (%s): %s kills, %s gold"):format(
+        durationText(report.seconds), Format.Short(report.kills), Format.Short(report.gold)))
+    awayText:Show()
+end
+
+function UI.Update(dt)
+    updateFloaters(dt)
+
+    if shakeLeft > 0 then
+        shakeLeft = shakeLeft - dt
+        if shakeLeft > 0 then
+            placeHolder(math.random(-SHAKE_PIXELS, SHAKE_PIXELS), math.random(-SHAKE_PIXELS, SHAKE_PIXELS))
+        else
+            placeHolder(0, 0)
+        end
+    end
+
+    if hitAnimLeft > 0 then
+        hitAnimLeft = hitAnimLeft - dt
+        if hitAnimLeft <= 0 and state.respawn <= 0 then model:SetAnimation(ANIM_STAND) end
+    end
+
+    if fadeLeft > 0 then
+        fadeLeft = fadeLeft - dt
+        model:SetAlpha(math.max(0, fadeLeft / ns.Config.respawnSeconds))
+    end
+
+    if modelCheckLeft > 0 then
+        modelCheckLeft = modelCheckLeft - dt
+        if modelCheckLeft <= 0 then checkModelLoaded() end
+    end
+
+    raiderTimer = raiderTimer + dt
+    if raiderTimer >= ns.Config.raiderFloaterInterval then
+        raiderTimer = 0
+        if raiderPending > 0 then
+            spawnFloater(Format.Short(raiderPending), math.random(-90, 90), math.random(30, 80), false)
+            raiderPending = 0
+        end
+    end
+end
