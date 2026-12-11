@@ -18,7 +18,7 @@ ns.Bosses = {
     { name = "Baron Geddon", npc = 12056 },
     { name = "Golemagg the Incinerator", npc = 11988 },
     { name = "Majordomo Executus", npc = 12018 },
-    { name = "Ragnaros", npc = 11502 },
+    { name = "Ragnaros", npc = 11502, zoom = 1.01 },
     { name = "Onyxia", npc = 10184 },
     { name = "Razorgore the Untamed", npc = 12435 },
     { name = "Vaelastrasz the Corrupt", npc = 13020 },

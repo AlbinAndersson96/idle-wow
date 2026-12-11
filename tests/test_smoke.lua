@@ -157,7 +157,7 @@ test("boss_lift_applied_and_reset", function()
     SlashCmdList.IDLEWOW("")
     truthy(model._pos and model._pos[3] > 0, "Nefarian raised")
     eq(model._zoom, 0.5)
-    IdleWoWDB.boss.index = bossIndex(ns, "Ragnaros")
+    IdleWoWDB.boss.index = bossIndex(ns, "Garr") -- a boss with default framing
     ns.UI.ShowSpawn()
     eq(model._pos[3], 0); eq(model._zoom, 1)
 end)
@@ -189,7 +189,7 @@ test("boss_facing_applied_in_degrees_and_reset", function()
     IdleWoWDB.boss.index = i
     SlashCmdList.IDLEWOW("")
     near(model._facing, math.pi / 2)
-    IdleWoWDB.boss.index = bossIndex(ns, "Ragnaros")
+    IdleWoWDB.boss.index = bossIndex(ns, "Garr") -- a boss with default framing
     ns.UI.ShowSpawn()
     eq(model._facing, 0)
 end)
