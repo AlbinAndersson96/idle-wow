@@ -10,3 +10,4 @@
 Config.lua
 Upgrades.lua
 Bosses.lua
+Format.lua
