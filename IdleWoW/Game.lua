@@ -63,3 +63,100 @@ function Game.Buy(state, id)
     state.owned[id] = owned(state, id) + 1
     return true
 end
+
+-- Combat ---------------------------------------------------------------------
+
+local EPSILON = 1e-9 -- floating-point slack for "HP reached zero" / "timer ran out"
+
+-- Picks a random boss other than the current one and gives it full HP for the kill count.
+-- rng(n) returns an integer in 1..n (defaults to math.random).
+function Game.SpawnBoss(state, rng)
+    rng = rng or math.random
+    local count = #ns.Bosses
+    local current = state.boss and state.boss.index or 0
+    local index
+    if count <= 1 then
+        index = 1
+    elseif current >= 1 and current <= count then
+        index = rng(count - 1)
+        if index >= current then index = index + 1 end
+    else
+        index = rng(count)
+    end
+    local maxHp = Game.BossMaxHp(state.kills)
+    state.boss = { index = index, hp = maxHp, maxHp = maxHp }
+    state.respawn = 0
+end
+
+-- The one place damage is applied. Returns dealt, killed.
+local function dealDamage(state, amount)
+    local boss = state.boss
+    local dealt = math.min(amount, boss.hp)
+    state.gold = state.gold + dealt
+    boss.hp = boss.hp - dealt
+    if boss.hp > EPSILON then return dealt, false end
+
+    boss.hp = 0
+    state.gold = state.gold + ns.Config.killBonusFraction * boss.maxHp
+    state.kills = state.kills + 1
+    state.respawn = ns.Config.respawnSeconds
+    return dealt, true
+end
+
+local function bossAlive(state)
+    return state.respawn <= 0 and state.boss.hp > 0
+end
+
+-- A click. Does nothing while the boss is dying (respawn pause).
+function Game.Click(state)
+    if not bossAlive(state) then return 0, false end
+    return dealDamage(state, Game.ClickDamage(state))
+end
+
+-- Runs `seconds` of game time: Raider damage, kills and respawn pauses, any number of
+-- them, so a long frame gap or offline time behaves the same as many small steps.
+-- ignoreRespawn = true spawns the next boss instantly (used for offline credit).
+-- Returns { dealt, kills, gold, spawned }.
+function Game.Advance(state, seconds, rng, ignoreRespawn)
+    local result = { dealt = 0, kills = 0, gold = 0, spawned = false }
+    local goldBefore = state.gold
+    local dps = Game.RaiderDps(state)
+    local remaining = seconds
+
+    while remaining > 0 do
+        if state.respawn > 0 or state.boss.hp <= 0 then
+            if ignoreRespawn or state.respawn <= 0 then
+                state.respawn = 0
+            else
+                local step = math.min(state.respawn, remaining)
+                state.respawn = state.respawn - step
+                remaining = remaining - step
+            end
+            if state.respawn <= EPSILON then
+                Game.SpawnBoss(state, rng)
+                result.spawned = true
+            end
+        elseif dps <= 0 then
+            break
+        else
+            local timeToKill = state.boss.hp / dps
+            if timeToKill <= remaining then
+                local dealt = dealDamage(state, state.boss.hp)
+                result.dealt = result.dealt + dealt
+                result.kills = result.kills + 1
+                remaining = remaining - timeToKill
+                if ignoreRespawn then
+                    Game.SpawnBoss(state, rng)
+                    result.spawned = true
+                end
+                if result.kills >= ns.Config.maxKillsPerAdvance then break end
+            else
+                result.dealt = result.dealt + dealDamage(state, dps * remaining)
+                remaining = 0
+            end
+        end
+    end
+
+    result.gold = state.gold - goldBefore
+    return result
+end

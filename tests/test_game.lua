@@ -57,3 +57,74 @@ test("buy_fails_without_gold_or_unknown", function()
     local s = H.newState(ns, { gold = 10 })
     eq(G.Buy(s, "gear"), false); eq(s.gold, 10); eq(s.owned.gear, nil); eq(G.Buy(s, "nope"), false)
 end)
+
+-- Combat ---------------------------------------------------------------------
+
+local first = function() return 1 end
+
+test("click_damages_and_pays", function()
+    local s = H.newState(ns)
+    local d, k = G.Click(s)
+    eq(d, 1); eq(k, false); eq(s.gold, 1); eq(s.boss.hp, 59)
+end)
+
+test("click_kill_pays_bonus_and_starts_respawn", function()
+    local s = H.newState(ns); s.boss.hp = 1
+    local d, k = G.Click(s)
+    eq(d, 1); eq(k, true); eq(s.gold, 16); eq(s.kills, 1); near(s.respawn, 1.2); eq(s.boss.hp, 0)
+end)
+
+test("click_during_respawn_does_nothing", function()
+    local s = H.newState(ns, { respawn = 0.5, gold = 7 }); s.boss.hp = 0
+    local d, k = G.Click(s)
+    eq(d, 0); eq(k, false); eq(s.gold, 7)
+end)
+
+test("respawn_spawns_different_boss_with_scaled_hp", function()
+    local s = H.newState(ns, { respawn = 1.2, kills = 1 }); s.boss.hp = 0
+    local r = G.Advance(s, 1.2, first)
+    eq(r.spawned, true); eq(s.boss.index, 2); near(s.boss.maxHp, 169.7056274847714)
+    near(s.boss.hp, s.boss.maxHp); eq(s.respawn, 0)
+end)
+
+test("spawn_never_repeats_current_boss", function()
+    local s = H.newState(ns); s.boss.index = 5
+    local last = function(n) return n end
+    G.SpawnBoss(s, first); eq(s.boss.index, 1)
+    s.boss.index = 1; G.SpawnBoss(s, first); eq(s.boss.index, 2)
+    s.boss.index = #ns.Bosses; G.SpawnBoss(s, last); eq(s.boss.index, #ns.Bosses - 1)
+end)
+
+test("overkill_earns_nothing_extra", function()
+    local s = H.newState(ns, { owned = { gear = 99 } }); s.boss.hp = 5
+    local d = G.Click(s)
+    eq(d, 5); eq(s.gold, 5 + 15)
+end)
+
+test("advance_handles_large_dt_with_multiple_kills", function()
+    local s = H.newState(ns, { owned = { raider = 100 } })
+    local r = G.Advance(s, 10, first)
+    eq(r.kills, 3); eq(s.kills, 3)
+    near(s.gold, 775.3686932117924, 1e-6); near(r.gold, 775.3686932117924, 1e-6)
+    near(s.boss.hp, 381.4747728471692, 1e-6)
+end)
+
+test("advance_small_steps_match_one_big_step", function()
+    local a = H.newState(ns, { owned = { raider = 100 } })
+    local b = H.newState(ns, { owned = { raider = 100 } })
+    G.Advance(a, 10, first)
+    for _ = 1, 600 do G.Advance(b, 10 / 600, first) end
+    eq(b.kills, a.kills); near(b.gold, a.gold, 1e-6)
+end)
+
+test("advance_without_raiders_only_runs_respawn", function()
+    local s = H.newState(ns)
+    local r = G.Advance(s, 5, first)
+    eq(r.dealt, 0); eq(s.gold, 0); eq(r.spawned, false)
+end)
+
+test("advance_ignore_respawn_spawns_instantly", function()
+    local s = H.newState(ns, { owned = { raider = 60 } })
+    local r = G.Advance(s, 1, first, true)
+    eq(r.kills, 1); eq(s.respawn, 0); eq(r.spawned, true); near(s.boss.maxHp, 169.7056274847714)
+end)
