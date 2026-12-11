@@ -135,3 +135,14 @@ test("fallback_icon_hidden_when_model_loads_late", function()
     Stub.fire(model, "OnModelLoaded")
     eq(icon:IsShown(), false)
 end)
+
+test("no_click_or_raider_stats_under_hp_bar", function()
+    local ns, core = setupCore({ owned = { gear = 1, raider = 1 } })
+    SlashCmdList.IDLEWOW("")
+    for _ = 1, 12 do Stub.fire(core, "OnUpdate", 1 / 60) end
+    for _, f in ipairs(Stub.allWidgets) do
+        if type(f._text) == "string" then
+            truthy(not f._text:find("^Click ") and not f._text:find("Raiders %S+/s"), "stats text: " .. f._text)
+        end
+    end
+end)

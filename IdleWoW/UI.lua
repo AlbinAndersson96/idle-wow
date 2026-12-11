@@ -314,8 +314,7 @@ function UI.Refresh()
     hpFill:SetShown(boss.hp > 0)
     hpText:SetText(("%s / %s"):format(Format.Short(math.ceil(boss.hp)), Format.Short(math.ceil(boss.maxHp))))
 
-    statsText:SetText(("Click %s     Raiders %s/s     Kills %s"):format(
-        Format.Short(Game.ClickDamage(state)), Format.Short(Game.RaiderDps(state)), Format.Short(state.kills)))
+    statsText:SetText("Kills " .. Format.Short(state.kills))
 
     for _, row in ipairs(rows) do
         local id = row.upgrade.id

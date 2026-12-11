@@ -2,7 +2,8 @@
 --   name         shown under the HP bar
 --   npc          creature ID, loaded with PlayerModel:SetCreature
 --   noDeathAnim  true if the model has no death animation (it fades out instead)
---   zoom         optional camera distance scale for very large/small models (default 1)
+--   zoom         optional camera distance (default 1): above 1 pulls back for huge models,
+--                below 1 moves closer for models that look small
 -- All 18 were verified to load on WoW Forever with the IdleWoW_Probe test addon.
 local ADDON, ns = ...
 
@@ -18,10 +19,10 @@ ns.Bosses = {
     { name = "Razorgore the Untamed", npc = 12435 },
     { name = "Vaelastrasz the Corrupt", npc = 13020 },
     { name = "Chromaggus", npc = 14020 },
-    { name = "Nefarian", npc = 11583 },
-    { name = "Hakkar", npc = 14834 },
+    { name = "Nefarian", npc = 11583, zoom = 0.5 },
+    { name = "Hakkar", npc = 14834, zoom = 0.5 },
     { name = "Princess Huhuran", npc = 15509 },
-    { name = "C'Thun", npc = 15727, noDeathAnim = true },
+    { name = "C'Thun", npc = 15727, noDeathAnim = true, zoom = 2.2 },
     { name = "Patchwerk", npc = 16028 },
     { name = "Loatheb", npc = 16011 },
     { name = "Kel'Thuzad", npc = 15990 },

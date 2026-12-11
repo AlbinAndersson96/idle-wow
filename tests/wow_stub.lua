@@ -1,9 +1,10 @@
 -- A stand-in for the WoW API, just enough to load and drive the UI/Core files outside the
 -- game. Widgets accept any method call; a few return values the addon depends on.
-local Stub = { frames = {}, now = 0, cursor = { 0, 0 }, modelFileID = 1 }
+local Stub = { frames = {}, allWidgets = {}, now = 0, cursor = { 0, 0 }, modelFileID = 1 }
 
 local function widget(kind, name, parent)
     local w = { _kind = kind, _name = name, _parent = parent, _scripts = {}, _shown = true }
+    Stub.allWidgets[#Stub.allWidgets + 1] = w
     local methods = {
         GetName = function(self) return self._name end,
         GetParent = function(self) return self._parent end,
@@ -16,6 +17,7 @@ local function widget(kind, name, parent)
         GetModelFileID = function() return Stub.modelFileID end,
         SetAnimation = function(self, id) self._anim = id end,
         SetTexture = function(self, path) self._texture = path end,
+        SetText = function(self, text) self._text = text end,
         HasAnimation = function() return true end,
         GetAlpha = function() return 1 end,
         GetFrameLevel = function() return 1 end,
@@ -63,6 +65,7 @@ end
 
 function Stub.install()
     Stub.frames = {}
+    Stub.allWidgets = {}
     Stub.modelFileID = 1
     _G.CreateFrame = function(kind, name, parent)
         local f = widget(kind, name, parent)

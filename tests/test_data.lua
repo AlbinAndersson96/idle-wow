@@ -35,3 +35,20 @@ test("config_spec_values", function()
     eq(c.respawnSeconds, 1.2); eq(c.offlineCapSeconds, 8 * 3600); eq(c.maxKillsPerAdvance, 100000)
     eq(c.raiderFloaterInterval, 1.0)
 end)
+
+local function bossNamed(name)
+    for _, b in ipairs(ns.Bosses) do if b.name == name then return b end end
+end
+
+test("boss_zoom_values_valid", function()
+    for _, b in ipairs(ns.Bosses) do
+        truthy(b.zoom == nil or (type(b.zoom) == "number" and b.zoom > 0), b.name .. " zoom")
+    end
+end)
+
+test("oversized_and_undersized_models_are_reframed", function()
+    -- C'Thun filled the stage (camera must pull back); Hakkar and Nefarian looked tiny.
+    truthy((bossNamed("C'Thun").zoom or 1) > 1, "C'Thun zoomed out")
+    truthy((bossNamed("Hakkar").zoom or 1) < 1, "Hakkar zoomed in")
+    truthy((bossNamed("Nefarian").zoom or 1) < 1, "Nefarian zoomed in")
+end)
