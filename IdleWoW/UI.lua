@@ -88,21 +88,23 @@ end
 ---------------------------------------------------------------------------
 -- Boss model
 ---------------------------------------------------------------------------
-local tuned -- live overrides from /iw tune: { index, zoom?, lift? }, for the current boss only
+local tuned -- live overrides from /iw tune: { index, zoom?, lift?, facing? }, current boss only
 
+-- zoom (camera distance), lift (vertical position), facing (degrees, 0 = toward the camera)
 local function framing()
     local boss = currentBoss()
-    local zoom, lift = boss.zoom or 1, boss.lift or 0
+    local zoom, lift, facing = boss.zoom or 1, boss.lift or 0, boss.facing or 0
     if tuned and tuned.index == state.boss.index then
-        zoom, lift = tuned.zoom or zoom, tuned.lift or lift
+        zoom, lift, facing = tuned.zoom or zoom, tuned.lift or lift, tuned.facing or facing
     end
-    return zoom, lift
+    return zoom, lift, facing
 end
 
 local function applyFraming()
-    local zoom, lift = framing()
+    local zoom, lift, facing = framing()
     model:SetCamDistanceScale(zoom)
     model:SetPosition(0, 0, lift)
+    model:SetFacing(math.rad(facing))
 end
 local function loadModel()
     local boss = currentBoss()
@@ -111,7 +113,6 @@ local function loadModel()
     model:ClearModel()
     model:SetCreature(boss.npc)
     applyFraming()
-    model:SetFacing(0)
     model:SetAnimation(state.respawn > 0 and ANIM_DEAD or ANIM_STAND)
     nameText:SetText(boss.name)
     hitAnimLeft, fadeLeft = 0, 0
@@ -187,7 +188,6 @@ local function createLeftColumn()
         fallbackIcon:Hide()
         modelCheckLeft = 0
         applyFraming()
-        self:SetFacing(0)
         self:SetAnimation(state.respawn > 0 and ANIM_DEAD or ANIM_STAND)
     end)
 
@@ -388,7 +388,7 @@ function UI.ShowSpawn()
     end
 end
 
--- /iw tune: adjust the current boss's zoom or lift live. Returns name, zoom, lift so the
+-- /iw tune: adjust the current boss's zoom, lift or facing live. Returns name, zoom, lift, facing so the
 -- values can be copied into Bosses.lua. Not saved; the next boss uses its own values.
 function UI.Tune(field, value)
     if not (tuned and tuned.index == state.boss.index) then
@@ -396,8 +396,7 @@ function UI.Tune(field, value)
     end
     tuned[field] = value
     applyFraming()
-    local zoom, lift = framing()
-    return currentBoss().name, zoom, lift
+    return currentBoss().name, framing()
 end
 
 function UI.ShowAway(report)

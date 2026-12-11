@@ -5,7 +5,9 @@
 --   zoom         optional camera distance (default 1): above 1 pulls back for huge models,
 --                below 1 moves closer for models that look small
 --   lift         optional vertical position (default 0): positive raises the model
--- Find good zoom/lift values in game with: /iw tune zoom <n>  and  /iw tune lift <n>
+--   facing       optional starting rotation in degrees (default 0 = facing the camera;
+--                positive and negative values turn opposite ways)
+-- Find good values in game with: /iw tune zoom|lift|facing <number>
 -- All 18 were verified to load on WoW Forever with the IdleWoW_Probe test addon.
 local ADDON, ns = ...
 

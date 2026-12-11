@@ -20,6 +20,7 @@ local function widget(kind, name, parent)
         SetText = function(self, text) self._text = text end,
         SetPosition = function(self, x, y, z) self._pos = { x, y, z } end,
         SetCamDistanceScale = function(self, v) self._zoom = v end,
+        SetFacing = function(self, v) self._facing = v end,
         HasAnimation = function() return true end,
         GetAlpha = function() return 1 end,
         GetFrameLevel = function() return 1 end,

@@ -78,11 +78,12 @@ SlashCmdList.IDLEWOW = function(msg)
     if msg:match("^%s*tune") then
         local field, value = msg:match("^%s*tune%s+(%S+)%s+(%S+)")
         value = tonumber(value)
-        if state and (field == "zoom" or field == "lift") and value then
-            local name, zoom, lift = UI.Tune(field, value)
-            print(PREFIX .. ("%s: zoom = %g, lift = %g  (copy into Bosses.lua)"):format(name, zoom, lift))
+        if state and (field == "zoom" or field == "lift" or field == "facing") and value then
+            local name, zoom, lift, facing = UI.Tune(field, value)
+            print(PREFIX .. ("%s: zoom = %g, lift = %g, facing = %g  (copy into Bosses.lua)"):format(
+                name, zoom, lift, facing))
         else
-            print(PREFIX .. "usage: /iw tune zoom <number>  or  /iw tune lift <number>")
+            print(PREFIX .. "usage: /iw tune zoom|lift|facing <number>")
         end
         return
     end

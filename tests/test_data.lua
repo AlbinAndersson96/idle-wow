@@ -59,3 +59,9 @@ test("boss_lift_values_valid", function()
     end
     truthy((bossNamed("Nefarian").lift or 0) > 0, "Nefarian raised")
 end)
+
+test("boss_facing_values_valid", function()
+    for _, b in ipairs(ns.Bosses) do
+        truthy(b.facing == nil or (type(b.facing) == "number" and b.facing == b.facing), b.name .. " facing")
+    end
+end)
