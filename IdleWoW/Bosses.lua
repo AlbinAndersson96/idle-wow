@@ -4,6 +4,8 @@
 --   noDeathAnim  true if the model has no death animation (it fades out instead)
 --   zoom         optional camera distance (default 1): above 1 pulls back for huge models,
 --                below 1 moves closer for models that look small
+--   lift         optional vertical position (default 0): positive raises the model
+-- Find good zoom/lift values in game with: /iw tune zoom <n>  and  /iw tune lift <n>
 -- All 18 were verified to load on WoW Forever with the IdleWoW_Probe test addon.
 local ADDON, ns = ...
 
@@ -19,7 +21,7 @@ ns.Bosses = {
     { name = "Razorgore the Untamed", npc = 12435 },
     { name = "Vaelastrasz the Corrupt", npc = 13020 },
     { name = "Chromaggus", npc = 14020 },
-    { name = "Nefarian", npc = 11583, zoom = 0.5 },
+    { name = "Nefarian", npc = 11583, zoom = 0.5, lift = 1.5 },
     { name = "Hakkar", npc = 14834, zoom = 0.5 },
     { name = "Princess Huhuran", npc = 15509 },
     { name = "C'Thun", npc = 15727, noDeathAnim = true, zoom = 2.2 },

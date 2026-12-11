@@ -73,7 +73,21 @@ end)
 
 SLASH_IDLEWOW1 = "/idlewow"
 SLASH_IDLEWOW2 = "/iw"
-SlashCmdList.IDLEWOW = toggleWindow
+SlashCmdList.IDLEWOW = function(msg)
+    msg = (msg or ""):lower()
+    if msg:match("^%s*tune") then
+        local field, value = msg:match("^%s*tune%s+(%S+)%s+(%S+)")
+        value = tonumber(value)
+        if state and (field == "zoom" or field == "lift") and value then
+            local name, zoom, lift = UI.Tune(field, value)
+            print(PREFIX .. ("%s: zoom = %g, lift = %g  (copy into Bosses.lua)"):format(name, zoom, lift))
+        else
+            print(PREFIX .. "usage: /iw tune zoom <number>  or  /iw tune lift <number>")
+        end
+        return
+    end
+    toggleWindow()
+end
 
 function IdleWoW_OnAddonCompartmentClick()
     toggleWindow()

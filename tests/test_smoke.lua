@@ -146,3 +146,38 @@ test("no_click_or_raider_stats_under_hp_bar", function()
         end
     end
 end)
+
+local function bossIndex(ns, name)
+    for i, b in ipairs(ns.Bosses) do if b.name == name then return i end end
+end
+
+test("boss_lift_applied_and_reset", function()
+    local ns, core, model = setupCore({})
+    IdleWoWDB.boss.index = bossIndex(ns, "Nefarian")
+    SlashCmdList.IDLEWOW("")
+    truthy(model._pos and model._pos[3] > 0, "Nefarian raised")
+    eq(model._zoom, 0.5)
+    IdleWoWDB.boss.index = bossIndex(ns, "Ragnaros")
+    ns.UI.ShowSpawn()
+    eq(model._pos[3], 0); eq(model._zoom, 1)
+end)
+
+test("tune_command_adjusts_current_boss_live", function()
+    local ns, core, model = setupCore({})
+    IdleWoWDB.boss.index = bossIndex(ns, "Onyxia")
+    SlashCmdList.IDLEWOW("")
+    SlashCmdList.IDLEWOW("tune lift 1.25")
+    eq(model._pos[3], 1.25)
+    SlashCmdList.IDLEWOW("tune zoom 0.8")
+    eq(model._zoom, 0.8)
+    local last = Stub.printed[#Stub.printed] or ""
+    truthy(last:find("Onyxia") and last:find("zoom = 0.8") and last:find("lift = 1.25"), "prints values: " .. last)
+    truthy(IdleWoWFrame:IsShown(), "tune does not toggle the window")
+end)
+
+test("tune_without_values_prints_usage", function()
+    setupCore({})
+    SlashCmdList.IDLEWOW("tune")
+    eq(IdleWoWFrame:IsShown(), false)
+    truthy((Stub.printed[#Stub.printed] or ""):find("usage"), "usage printed")
+end)

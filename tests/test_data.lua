@@ -52,3 +52,10 @@ test("oversized_and_undersized_models_are_reframed", function()
     truthy((bossNamed("Hakkar").zoom or 1) < 1, "Hakkar zoomed in")
     truthy((bossNamed("Nefarian").zoom or 1) < 1, "Nefarian zoomed in")
 end)
+
+test("boss_lift_values_valid", function()
+    for _, b in ipairs(ns.Bosses) do
+        truthy(b.lift == nil or (type(b.lift) == "number" and b.lift == b.lift), b.name .. " lift")
+    end
+    truthy((bossNamed("Nefarian").lift or 0) > 0, "Nefarian raised")
+end)

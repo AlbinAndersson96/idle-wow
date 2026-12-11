@@ -18,6 +18,8 @@ local function widget(kind, name, parent)
         SetAnimation = function(self, id) self._anim = id end,
         SetTexture = function(self, path) self._texture = path end,
         SetText = function(self, text) self._text = text end,
+        SetPosition = function(self, x, y, z) self._pos = { x, y, z } end,
+        SetCamDistanceScale = function(self, v) self._zoom = v end,
         HasAnimation = function() return true end,
         GetAlpha = function() return 1 end,
         GetFrameLevel = function() return 1 end,
@@ -42,7 +44,9 @@ local function widget(kind, name, parent)
     }
     return setmetatable(w, {
         __index = function(_, key)
-            return methods[key] or function() end
+            if methods[key] then return methods[key] end
+            if type(key) == "string" and key:sub(1, 1) == "_" then return nil end -- unset records
+            return function() end
         end,
     })
 end
@@ -88,7 +92,8 @@ function Stub.install()
         for k in pairs(t) do t[k] = nil end
         return t
     end
-    _G.print = function() end
+    Stub.printed = {}
+    _G.print = function(s) Stub.printed[#Stub.printed + 1] = s end
     _G.RED_FONT_COLOR = { r = 1, g = 0.1, b = 0.1 }
     _G.NORMAL_FONT_COLOR = { r = 1, g = 0.82, b = 0 }
 end
