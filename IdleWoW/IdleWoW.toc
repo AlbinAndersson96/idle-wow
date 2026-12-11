@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: IdleWoW
+## Notes: A boss-fighting clicker game to play while you idle. /idlewow or /iw to open.
+## Author: albin
+## Version: 0.1.0
+## SavedVariables: IdleWoWDB
+## IconTexture: Interface\Icons\INV_Misc_Head_Dragon_01
+## AddonCompartmentFunc: IdleWoW_OnAddonCompartmentClick
+
+Config.lua
+Upgrades.lua
+Bosses.lua

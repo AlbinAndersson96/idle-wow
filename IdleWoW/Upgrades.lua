@@ -1,0 +1,38 @@
+-- Upgrade definitions: data only. Add an upgrade by adding an entry.
+--
+-- effects (per copy owned):
+--   clickFlat     = n   adds n click damage
+--   raiderDps     = n   adds n Raider damage per second
+--   allDamageMult = m   multiplies all damage by m (compounds per copy)
+-- cost = baseCost * growth ^ owned
+local ADDON, ns = ...
+
+ns.Upgrades = {
+    {
+        id = "gear",
+        name = "Gear",
+        icon = "Interface\\Icons\\INV_Sword_04",
+        baseCost = 15,
+        growth = 1.15,
+        effects = { clickFlat = 1 },
+        description = "+1 click damage",
+    },
+    {
+        id = "raider",
+        name = "Raider",
+        icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
+        baseCost = 50,
+        growth = 1.15,
+        effects = { raiderDps = 1 },
+        description = "+1 damage per second",
+    },
+    {
+        id = "buff",
+        name = "Buff",
+        icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofKings",
+        baseCost = 500,
+        growth = 1.5,
+        effects = { allDamageMult = 1.10 },
+        description = "x1.10 all damage (stacks)",
+    },
+}

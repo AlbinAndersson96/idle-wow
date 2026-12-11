@@ -1,0 +1,37 @@
+local H = dofile("tests/helpers.lua")
+local ns = H.loadAddon(H.PURE)
+
+test("upgrades_have_required_fields_and_unique_ids", function()
+    local seen = {}
+    for _, u in ipairs(ns.Upgrades) do
+        truthy(type(u.id) == "string" and not seen[u.id], "unique id " .. tostring(u.id))
+        seen[u.id] = true
+        truthy(u.name and u.icon and u.description, u.id .. " text fields")
+        truthy(u.baseCost > 0 and u.growth > 1 and type(u.effects) == "table", u.id .. " numbers")
+    end
+    eq(#ns.Upgrades, 3)
+end)
+
+test("spec_upgrade_values", function()
+    eq(ns.Upgrades[1].id, "gear");   eq(ns.Upgrades[1].baseCost, 15); eq(ns.Upgrades[1].effects.clickFlat, 1)
+    eq(ns.Upgrades[2].id, "raider"); eq(ns.Upgrades[2].baseCost, 50); eq(ns.Upgrades[2].effects.raiderDps, 1)
+    eq(ns.Upgrades[3].id, "buff");   eq(ns.Upgrades[3].growth, 1.5);  eq(ns.Upgrades[3].effects.allDamageMult, 1.10)
+    eq(ns.Upgrades[1].growth, 1.15); eq(ns.Upgrades[2].growth, 1.15); eq(ns.Upgrades[3].baseCost, 500)
+end)
+
+test("bosses_valid", function()
+    eq(#ns.Bosses, 18)
+    local seen = {}
+    for _, b in ipairs(ns.Bosses) do
+        truthy(type(b.name) == "string" and type(b.npc) == "number", tostring(b.name))
+        truthy(not seen[b.npc], "unique npc " .. tostring(b.npc))
+        seen[b.npc] = true
+    end
+end)
+
+test("config_spec_values", function()
+    local c = ns.Config
+    eq(c.baseClickDamage, 1); eq(c.killBonusFraction, 0.25); eq(c.bossBaseHp, 60); eq(c.bossHpExponent, 1.5)
+    eq(c.respawnSeconds, 1.2); eq(c.offlineCapSeconds, 8 * 3600); eq(c.maxKillsPerAdvance, 100000)
+    eq(c.raiderFloaterInterval, 1.0)
+end)
