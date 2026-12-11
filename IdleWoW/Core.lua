@@ -58,6 +58,7 @@ core:SetScript("OnUpdate", function(_, dt)
     if not state then return end
     local r = Game.Advance(state, dt)
     UI.AddRaiderDamage(r.dealt)
+    if r.kills > 0 and state.respawn > 0 then UI.ShowDeath() end
     if r.spawned then UI.ShowSpawn() end
 
     if UI.IsShown() then

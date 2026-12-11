@@ -84,3 +84,54 @@ test("core_full_session", function()
     Stub.fire(core, "OnEvent", "PLAYER_LOGOUT")
     eq(IdleWoWDB.lastSeen, 3600)
 end)
+
+local function setupCore(db)
+    Stub.install()
+    Stub.now = 1000
+    IdleWoWDB = db
+    local files = {}
+    for _, f in ipairs(H.PURE) do files[#files + 1] = f end
+    files[#files + 1] = "UI"
+    files[#files + 1] = "Core"
+    local ns = H.loadAddon(files)
+    local core
+    for _, f in ipairs(Stub.frames) do if f._scripts.OnEvent then core = f end end
+    Stub.fire(core, "OnEvent", "ADDON_LOADED", "IdleWoW")
+    return ns, core, Stub.framesOfKind("PlayerModel")[1]
+end
+
+test("raider_kill_plays_death_animation", function()
+    local ns, core, model = setupCore({ owned = { raider = 1000 } })
+    SlashCmdList.IDLEWOW("")
+    local died = false
+    for _ = 1, 30 do
+        Stub.fire(core, "OnUpdate", 1 / 60)
+        if model._anim == 1 then died = true end
+    end
+    truthy(IdleWoWDB.kills >= 1, "raiders killed a boss")
+    truthy(died, "death animation played for a Raider kill")
+end)
+
+test("away_message_survives_until_window_opened", function()
+    local ns, core = setupCore({ lastSeen = 990, owned = { raider = 1000 } }) -- 10 s offline
+    truthy(IdleWoWDB.away, "away report stored")
+    for _ = 1, 300 do Stub.fire(core, "OnUpdate", 1 / 60) end   -- kills+spawns while closed
+    truthy(IdleWoWDB.away, "away report kept while window never opened")
+    SlashCmdList.IDLEWOW("")
+    for _ = 1, 300 do Stub.fire(core, "OnUpdate", 1 / 60) end   -- next spawn while open
+    eq(IdleWoWDB.away, nil)
+end)
+
+test("fallback_icon_hidden_when_model_loads_late", function()
+    local ns, core, model = setupCore({})
+    Stub.modelFileID = 0
+    SlashCmdList.IDLEWOW("")
+    for _ = 1, 90 do Stub.fire(core, "OnUpdate", 1 / 60) end
+    local function find(w) return w._texture == "Interface\\Icons\\INV_Misc_Head_Dragon_01" end
+    local icon = ns.UI._fallbackIcon
+    truthy(icon and find(icon), "fallback icon exposed for tests")
+    truthy(icon:IsShown(), "fallback shown while model missing")
+    Stub.modelFileID = 123
+    Stub.fire(model, "OnModelLoaded")
+    eq(icon:IsShown(), false)
+end)

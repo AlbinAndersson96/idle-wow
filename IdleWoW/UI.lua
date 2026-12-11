@@ -165,6 +165,15 @@ local function createLeftColumn()
     model:SetScript("OnMouseDown", function()
         handlers.onBossClick()
     end)
+    -- Creature data can arrive from the server after the 1 s check: drop the fallback and
+    -- re-apply camera, facing and pose, which a late load resets.
+    model:SetScript("OnModelLoaded", function(self)
+        fallbackIcon:Hide()
+        modelCheckLeft = 0
+        self:SetCamDistanceScale(currentBoss().zoom or 1)
+        self:SetFacing(0)
+        self:SetAnimation(state.respawn > 0 and ANIM_DEAD or ANIM_STAND)
+    end)
 
     overlay = CreateFrame("Frame", nil, holder)
     overlay:SetAllPoints()
@@ -175,6 +184,7 @@ local function createLeftColumn()
     fallbackIcon:SetSize(96, 96)
     fallbackIcon:SetPoint("CENTER")
     fallbackIcon:Hide()
+    UI._fallbackIcon = fallbackIcon -- exposed for tests
 
     awayText = overlay:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     awayText:SetPoint("TOP", 0, -6)
@@ -327,15 +337,21 @@ function UI.ShowHit(amount, killed)
     shakeLeft = SHAKE_SECONDS
 
     if killed then
-        if currentBoss().noDeathAnim then
-            fadeLeft = ns.Config.respawnSeconds
-        else
-            model:SetAnimation(ANIM_DEATH)
-        end
-        hitAnimLeft = 0
+        UI.ShowDeath()
     else
         model:SetAnimation(ANIM_HIT)
         hitAnimLeft = HIT_ANIM_SECONDS
+    end
+end
+
+-- The boss died (by click or Raiders): death animation, or a fade for models without one.
+function UI.ShowDeath()
+    if not UI.IsShown() then return end
+    hitAnimLeft = 0
+    if currentBoss().noDeathAnim then
+        fadeLeft = ns.Config.respawnSeconds
+    else
+        model:SetAnimation(ANIM_DEATH)
     end
 end
 
@@ -346,11 +362,12 @@ end
 
 -- A new boss appeared.
 function UI.ShowSpawn()
-    if state.away then
-        state.away = nil
-        awayText:Hide()
-    end
     if UI.IsShown() then
+        -- The away message has been visible in the window; the next boss retires it.
+        if state.away then
+            state.away = nil
+            awayText:Hide()
+        end
         loadModel()
         UI.Refresh()
     end

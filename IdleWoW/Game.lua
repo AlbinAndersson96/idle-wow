@@ -151,7 +151,15 @@ function Game.Advance(state, seconds, rng, ignoreRespawn)
                 end
                 if result.kills >= ns.Config.maxKillsPerAdvance then break end
             else
-                result.dealt = result.dealt + dealDamage(state, dps * remaining)
+                local dealt, killed = dealDamage(state, dps * remaining)
+                result.dealt = result.dealt + dealt
+                if killed then
+                    result.kills = result.kills + 1
+                    if ignoreRespawn then
+                        Game.SpawnBoss(state, rng)
+                        result.spawned = true
+                    end
+                end
                 remaining = 0
             end
         end

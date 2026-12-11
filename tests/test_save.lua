@@ -62,3 +62,16 @@ test("offline_no_credit_cases", function()
     eq(S.OfflineCredit(z, 5000, first), nil)                     -- no raiders
     eq(s.gold, 9); eq(s.away, nil)
 end)
+
+test("load_clamps_respawn", function()
+    local s = S.Load({ respawn = 1e9, boss = { index = 1, hp = 0, maxHp = 60 } }, first)
+    truthy(s.respawn <= ns.Config.respawnSeconds, "respawn clamped")
+end)
+
+test("load_repairs_bad_window", function()
+    eq(S.Load({ window = { "FOO" } }, first).window, nil)
+    eq(S.Load({ window = { "CENTER", "CENTER", "x", 0 } }, first).window, nil)
+    eq(S.Load({ window = "left" }, first).window, nil)
+    local w = S.Load({ window = { "TOPLEFT", "BOTTOMLEFT", 10, -20 } }, first).window
+    eq(w[1], "TOPLEFT"); eq(w[4], -20)
+end)

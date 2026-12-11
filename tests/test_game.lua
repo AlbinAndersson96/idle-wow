@@ -128,3 +128,9 @@ test("advance_ignore_respawn_spawns_instantly", function()
     local r = G.Advance(s, 1, first, true)
     eq(r.kills, 1); eq(s.respawn, 0); eq(r.spawned, true); near(s.boss.maxHp, 169.7056274847714)
 end)
+
+test("advance_counts_kill_from_float_slack", function()
+    local s = H.newState(ns, { owned = { raider = 1 } }); s.boss.hp = 1
+    local r = G.Advance(s, 1 - 1e-10, first)
+    eq(s.kills, 1); eq(r.kills, 1)
+end)

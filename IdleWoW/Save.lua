@@ -14,6 +14,17 @@ local function isCount(v) -- whole number >= 0
     return isAmount(v) and math.floor(v) == v
 end
 
+local ANCHORS = {
+    TOPLEFT = true, TOP = true, TOPRIGHT = true, LEFT = true, CENTER = true, RIGHT = true,
+    BOTTOMLEFT = true, BOTTOM = true, BOTTOMRIGHT = true,
+}
+
+local function windowValid(w)
+    return type(w) == "table" and ANCHORS[w[1]] and ANCHORS[w[2]]
+        and type(w[3]) == "number" and w[3] == w[3] and math.abs(w[3]) < 1e5
+        and type(w[4]) == "number" and w[4] == w[4] and math.abs(w[4]) < 1e5
+end
+
 local function bossValid(boss)
     return type(boss) == "table"
         and isCount(boss.index) and boss.index >= 1 and boss.index <= #ns.Bosses
@@ -29,6 +40,8 @@ function Save.Load(db, rng)
     if not isAmount(db.gold) then db.gold = 0 end
     if not isCount(db.kills) then db.kills = 0 end
     if not isAmount(db.respawn) then db.respawn = 0 end
+    db.respawn = math.min(db.respawn, ns.Config.respawnSeconds)
+    if not windowValid(db.window) then db.window = nil end
 
     if type(db.owned) ~= "table" then db.owned = {} end
     for id, count in pairs(db.owned) do
