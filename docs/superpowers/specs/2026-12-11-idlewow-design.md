@@ -1,7 +1,7 @@
 # IdleWoW: design
 
 **Date:** 2026-12-11
-**Status:** awaiting approval (builder check done)
+**Status:** approved 2026-12-12
 
 ## Intent
 
