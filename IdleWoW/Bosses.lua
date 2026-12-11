@@ -21,7 +21,7 @@ ns.Bosses = {
     { name = "Majordomo Executus", npc = 12018 },
     { name = "Ragnaros", npc = 11502, zoom = 1.01 },
     { name = "Onyxia", npc = 10184, facing = 20 },
-    { name = "Razorgore the Untamed", npc = 12435 },
+    { name = "Razorgore the Untamed", npc = 12435, facing = 20 },
     { name = "Vaelastrasz the Corrupt", npc = 13020 },
     { name = "Chromaggus", npc = 14020 },
     { name = "Nefarian", npc = 11583, zoom = 0.5, lift = 1.5 },
