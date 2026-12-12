@@ -5,6 +5,9 @@ while you idle. Click a Classic raid boss to damage it and earn gold. Spend the 
 (click damage), Raiders (damage per second) and Buffs (multiply all damage). Raiders keep
 fighting while you're logged out, for up to 8 hours.
 
+Once you've earned 10M XP you can **Level Up** (the button by Reset, or `/iw levelup`): it
+wipes your progress for a permanent +1% to all gold and XP gains per 10M XP you had.
+
 ## Install
 
 Copy the `IdleWoW/` folder into `World of Warcraft/_forever_/Interface/AddOns/`, then restart

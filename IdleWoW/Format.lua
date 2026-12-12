@@ -30,3 +30,9 @@ function Format.Short(n)
     if not suffix then return ("%.2e"):format(n) end
     return text .. suffix
 end
+
+-- A bonus fraction as a percent: 0.07 -> "7%", 0.015 -> "1.5%". Rounds away float drift.
+function Format.Percent(fraction)
+    local pct = math.floor(fraction * 10000 + 0.5) / 100
+    return ("%g%%"):format(pct)
+end

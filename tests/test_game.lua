@@ -316,3 +316,34 @@ test("rally_refresh_does_not_stack", function()
     G.ActivateRally(s)
     eq(s.rally, 10); eq(G.GoldMultiplier(s), 2)
 end)
+
+-- Leveling Up ------------------------------------------------------------------------
+
+test("config_level_up_values", function()
+    eq(ns.Config.levelUpXp, 10e6); eq(ns.Config.levelUpStep, 0.01)
+end)
+
+test("level_up_gain_boundaries", function()
+    local function at(xp) return H.newState(ns, { xp = xp }) end
+    eq(G.CanLevelUp(at(10e6 - 1)), false); eq(G.LevelUpGain(at(10e6 - 1)), 0)
+    eq(G.CanLevelUp(at(10e6)), true); near(G.LevelUpGain(at(10e6)), 0.01)
+    near(G.LevelUpGain(at(19.99e6)), 0.01); near(G.LevelUpGain(at(47e6)), 0.04)
+    eq(G.NextLevelUpXp(at(47e6)), 50e6); eq(G.NextLevelUpXp(at(3e6)), 10e6)
+    eq(G.NextLevelUpXp(at(10e6)), 20e6)
+end)
+
+test("level_bonus_multiplies_gold_and_xp_not_damage", function()
+    local s = H.newState(ns, { levelBonus = 0.07 })
+    local d = G.Click(s, first); eq(d, 1); near(s.gold, 1.07); near(s.xp, 1.07)
+end)
+
+test("level_bonus_applies_to_raiders_and_offline", function()
+    local s = H.newState(ns, { owned = { raider = 1 }, levelBonus = 0.5 })
+    local r = G.Advance(s, 1, first, true); truthy(r.dealt > 0); near(r.gold, r.dealt * 1.5)
+end)
+
+test("level_bonus_stacks_with_rally", function()
+    local s = H.newState(ns, { levelBonus = 0.07 }); G.ActivateRally(s)
+    near(G.GoldMultiplier(s), 2 * 1.07)
+    eq(G.LevelBonus(H.newState(ns)), 0)
+end)
