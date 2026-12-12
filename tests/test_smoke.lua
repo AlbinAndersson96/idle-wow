@@ -156,7 +156,7 @@ test("boss_lift_applied_and_reset", function()
     IdleWoWDB.boss.index = bossIndex(ns, "Nefarian")
     SlashCmdList.IDLEWOW("")
     truthy(model._pos and model._pos[3] > 0, "Nefarian raised")
-    eq(model._zoom, 0.5)
+    eq(model._zoom, 0.7)
     IdleWoWDB.boss.index = bossIndex(ns, "Garr") -- a boss with default framing
     ns.UI.ShowSpawn()
     eq(model._pos[3], 0); eq(model._zoom, 1)

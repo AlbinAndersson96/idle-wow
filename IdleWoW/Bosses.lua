@@ -24,7 +24,7 @@ ns.Bosses = {
     { name = "Razorgore the Untamed", npc = 12435 },
     { name = "Vaelastrasz the Corrupt", npc = 13020 },
     { name = "Chromaggus", npc = 14020 },
-    { name = "Nefarian", npc = 11583, zoom = 0.5, lift = 1.5 },
+    { name = "Nefarian", npc = 11583, zoom = 0.7, lift = 3, facing = 0 },
     { name = "Princess Huhuran", npc = 15509 },
     { name = "C'Thun", npc = 15727, noDeathAnim = true, zoom = 2.2 },
     { name = "Patchwerk", npc = 16028 },
