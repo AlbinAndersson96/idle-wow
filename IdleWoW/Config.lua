@@ -23,6 +23,11 @@ ns.Config = {
     rallyGoldMultiplier = 2,
     rallyIcon = 134153,          -- Rallying Cry of the Dragonslayer
 
+    -- Leveling Up (prestige): wipes progress for a permanent gold and XP bonus of
+    -- levelUpStep per full levelUpXp XP. Available once XP reaches levelUpXp.
+    levelUpXp = 10e6,
+    levelUpStep = 0.01,          -- +1% per full 10M XP
+
     -- Display
     defaultFacing = 20,          -- boss model rotation in degrees, unless a boss sets its own
     raiderFloaterInterval = 1.0, -- Raider damage is grouped into one floating number this often

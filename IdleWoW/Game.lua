@@ -191,12 +191,37 @@ function Game.SpawnBoss(state, rng)
     state.respawn = 0
 end
 
--- Rallying Cry: while state.rally (seconds left) is running, all gold income is multiplied.
-function Game.GoldMultiplier(state)
-    return (state.rally and state.rally > 0) and ns.Config.rallyGoldMultiplier or 1
+-- Leveling Up -------------------------------------------------------------------
+
+-- The permanent gold and XP bonus from all Level Ups so far (0.07 = +7%).
+function Game.LevelBonus(state)
+    return state.levelBonus or 0
 end
 
--- Starts the bonus, or restarts it at full length if it's already running (no stacking).
+function Game.CanLevelUp(state)
+    return state.xp >= ns.Config.levelUpXp
+end
+
+-- What Leveling Up now would add: levelUpStep per full levelUpXp XP (no partial credit).
+function Game.LevelUpGain(state)
+    return math.floor(state.xp / ns.Config.levelUpXp) * ns.Config.levelUpStep
+end
+
+-- The XP at which the gain next goes up by one step.
+function Game.NextLevelUpXp(state)
+    local step = ns.Config.levelUpXp
+    return (math.floor(state.xp / step) + 1) * step
+end
+
+-- Gold and XP income multiplier: the Level Up bonus, times Rallying Cry while state.rally
+-- (seconds left) is running. Damage is never multiplied.
+function Game.GoldMultiplier(state)
+    local rally = (state.rally and state.rally > 0) and ns.Config.rallyGoldMultiplier or 1
+    return (1 + Game.LevelBonus(state)) * rally
+end
+
+-- Rallying Cry: starts the bonus, or restarts it at full length if it's already running
+-- (no stacking).
 function Game.ActivateRally(state)
     state.rally = ns.Config.rallyDuration
 end

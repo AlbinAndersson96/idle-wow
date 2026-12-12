@@ -19,3 +19,9 @@ test("short_handles_huge", function()
     eq(F.Short(math.huge), "∞")
     eq(F.Short(0 / 0), "?")
 end)
+
+test("percent_format", function()
+    eq(F.Percent(0.07), "7%"); eq(F.Percent(0.015), "1.5%"); eq(F.Percent(0), "0%")
+    local s = 0; for _ = 1, 7 do s = s + 0.01 end
+    eq(F.Percent(s), "7%")
+end)

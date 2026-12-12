@@ -137,3 +137,29 @@ end)
 test("load_clears_rally", function()
     eq(S.Load({ rally = 7 }, first).rally, nil)
 end)
+
+test("load_repairs_level_fields", function()
+    local s = S.Load({}, first); eq(s.level, 0); eq(s.levelBonus, 0)
+    s = S.Load({ level = "3", levelBonus = -1 }, first); eq(s.level, 0); eq(s.levelBonus, 0)
+    s = S.Load({ level = 2.5, levelBonus = 0/0 }, first); eq(s.level, 0); eq(s.levelBonus, 0)
+    s = S.Load({ level = 2, levelBonus = 0.07 }, first); eq(s.level, 2); eq(s.levelBonus, 0.07)
+end)
+
+test("level_up_keeps_bonus_wipes_rest", function()
+    local db = { gold = 5, xp = 47e6, kills = 40, owned = { gear = 20 }, enhancements = { crusader = true },
+                 level = 1, levelBonus = 0.03, rally = 4, away = { seconds = 1, kills = 0, gold = 0 },
+                 window = { "CENTER", "CENTER", 10, 20 } }
+    local gain = S.LevelUp(db, first)
+    near(gain, 0.04); eq(db.level, 2); near(db.levelBonus, 0.07)
+    eq(db.gold, 0); eq(db.xp, 0); eq(db.kills, 0); eq(next(db.owned), nil); eq(next(db.enhancements), nil)
+    eq(db.rally, nil); eq(db.away, nil); eq(db.window[3], 10); eq(db.boss.maxHp, 60)
+end)
+
+test("level_up_refused_below_threshold", function()
+    local db = S.Load({ gold = 5, xp = 9e6, level = 1, levelBonus = 0.01 }, first)
+    eq(S.LevelUp(db, first), nil); eq(db.gold, 5); eq(db.xp, 9e6); eq(db.level, 1)
+end)
+
+test("reset_wipes_levels", function()
+    local s = S.Reset({ level = 3, levelBonus = 0.1 }, first); eq(s.level, 0); eq(s.levelBonus, 0)
+end)

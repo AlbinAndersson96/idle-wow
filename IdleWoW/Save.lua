@@ -73,6 +73,10 @@ function Save.Load(db, rng)
         db.xp = isAmount(migrated) and migrated or db.gold
     end
 
+    -- Leveling Up: times leveled up and the total permanent bonus (0.07 = +7%).
+    if not isCount(db.level) then db.level = 0 end
+    if not isAmount(db.levelBonus) then db.levelBonus = 0 end
+
     if not bossValid(db.boss) then
         db.boss = nil
         ns.Game.SpawnBoss(db, rng)
@@ -87,6 +91,18 @@ function Save.Reset(db, rng)
     for k in pairs(db) do db[k] = nil end
     db.window = window
     return Save.Load(db, rng)
+end
+
+-- Leveling Up: a Reset that keeps (and raises) the level and its bonus. Returns the bonus
+-- gained, or nil (changing nothing) if Leveling Up isn't available yet.
+function Save.LevelUp(db, rng)
+    if not ns.Game.CanLevelUp(db) then return nil end
+    local gain = ns.Game.LevelUpGain(db)
+    local level, bonus = db.level or 0, ns.Game.LevelBonus(db)
+    Save.Reset(db, rng)
+    db.level = level + 1
+    db.levelBonus = bonus + gain
+    return gain
 end
 
 -- Credits Raider progress for the time since the last logout (capped). Returns the report
