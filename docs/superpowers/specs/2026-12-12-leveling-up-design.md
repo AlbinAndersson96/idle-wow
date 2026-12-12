@@ -1,7 +1,7 @@
 # Leveling Up: short design
 
 **Date:** 2026-12-12
-**Status:** draft
+**Status:** approved 2026-12-12 (owner: "It looks good")
 
 ## Intent
 
