@@ -212,3 +212,13 @@ test("buff_row_shows_current_multiplier", function()
     end
     truthy(found, "Buff row shows 'now x1.21'")
 end)
+
+test("gear_row_shows_current_click_damage", function()
+    setupCore({ owned = { gear = 2, buff = 2 } }) -- (1 + 2) * 1.21 = 3.63
+    SlashCmdList.IDLEWOW("")
+    local found = false
+    for _, w in ipairs(Stub.allWidgets) do
+        if type(w._text) == "string" and w._text:find("^Gear.*now 3%.6") then found = true end
+    end
+    truthy(found, "Gear row shows 'now 3.6'")
+end)

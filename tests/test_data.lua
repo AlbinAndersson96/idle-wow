@@ -73,3 +73,7 @@ end)
 test("buff_declares_current_multiplier_stat", function()
     eq(ns.Upgrades[3].currentStat, "multiplier")
 end)
+
+test("gear_declares_click_damage_stat", function()
+    eq(ns.Upgrades[1].currentStat, "clickDamage")
+end)

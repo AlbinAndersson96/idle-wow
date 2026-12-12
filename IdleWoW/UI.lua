@@ -42,8 +42,15 @@ local function multiplierText(m)
     return "x" .. Format.Short(m)
 end
 
+-- Small values keep one decimal (3.6); large ones use the usual short format.
+local function amountText(n)
+    if n < 100 then return (("%.1f"):format(n):gsub("%.0$", "")) end
+    return Format.Short(n)
+end
+
 local CURRENT_STATS = {
     multiplier = function() return multiplierText(ns.Game.Multiplier(state)) end,
+    clickDamage = function() return amountText(ns.Game.ClickDamage(state)) end,
 }
 
 local function currentStatText(upgrade)

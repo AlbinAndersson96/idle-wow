@@ -5,7 +5,8 @@
 --   raiderDps     = n   adds n Raider damage per second
 --   allDamageMult = m   multiplies all damage by m (compounds per copy)
 -- currentStat (optional) shows a live value after the name and in the tooltip:
---   "multiplier"  the current all-damage multiplier, e.g. "Buff (now x1.33)"
+--   "multiplier"   the current all-damage multiplier, e.g. "Buff (now x1.33)"
+--   "clickDamage"  the current damage per click, e.g. "Gear (now 24)"
 -- cost = baseCost * growth ^ owned
 local ADDON, ns = ...
 
@@ -18,6 +19,7 @@ ns.Upgrades = {
         growth = 1.15,
         effects = { clickFlat = 1 },
         description = "+1 click damage",
+        currentStat = "clickDamage",
     },
     {
         id = "raider",
