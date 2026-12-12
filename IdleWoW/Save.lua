@@ -48,6 +48,12 @@ function Save.Load(db, rng)
         if not isCount(count) then db.owned[id] = nil end
     end
 
+    -- Bought Enhancements: { [id] = true }. Unknown ids are kept (and ignored by the game).
+    if type(db.enhancements) ~= "table" then db.enhancements = {} end
+    for id, bought in pairs(db.enhancements) do
+        if bought ~= true then db.enhancements[id] = nil end
+    end
+
     -- XP is lifetime gold. Saves from before XP existed get gold + everything spent.
     if not isAmount(db.xp) then
         local migrated = db.gold + ns.Game.TotalSpent(db)
