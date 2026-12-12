@@ -576,7 +576,7 @@ function UI.Refresh()
     goldText:SetText(Format.Short(state.gold) .. " gold")
     rateText:SetText(("+%s/sec"):format(Format.Short(Game.RaiderDps(state) * Game.GoldMultiplier(state))))
     if state.rally then
-        rallyText:SetText(("Rallying Cry: x%d gold (%ds)"):format(ns.Config.rallyGoldMultiplier, math.ceil(state.rally)))
+        rallyText:SetText(("Rallying Cry: x%g gold (%ds)"):format(ns.Config.rallyGoldMultiplier, math.ceil(state.rally)))
         rallyText:Show()
     else
         rallyText:Hide()

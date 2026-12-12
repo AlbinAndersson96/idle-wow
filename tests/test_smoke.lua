@@ -428,3 +428,10 @@ test("rally_text_shown_while_active", function()
     eq(IdleWoWDB.rally, nil)
     eq(#findAll(function(w) return type(w._text) == "string" and w._text:find("Rallying Cry") and w:IsShown() end), 0)
 end)
+
+test("rally_text_handles_fractional_multiplier", function()
+    local ns, core, icon = rallySetup()
+    ns.Config.rallyGoldMultiplier = 1.5
+    Stub.fire(icon, "OnClick", "LeftButton")
+    eq(#findAll(function(w) return type(w._text) == "string" and w._text:find("x1%.5 gold") end), 1)
+end)
