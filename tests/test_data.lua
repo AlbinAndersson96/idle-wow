@@ -13,7 +13,7 @@ test("upgrades_have_required_fields_and_unique_ids", function()
         truthy(u.name and u.icon and u.description, u.id .. " text fields")
         truthy(u.baseCost > 0 and u.growth > 1 and type(u.effects) == "table", u.id .. " numbers")
     end
-    eq(#ns.Upgrades, 9)
+    eq(#ns.Upgrades, 10)
 end)
 
 test("spec_upgrade_values", function()
@@ -145,4 +145,18 @@ test("squire_values", function()
     truthy(u and ns.Upgrades[4] == u, "squire is 4th")
     eq(u.effects.squireClicks, 0.5); eq(u.unlock.id, "gear"); eq(u.unlock.count, 25)
     eq(u.baseCost, 1000); eq(u.growth, 1.15); eq(u.currentStat, "squireDps")
+end)
+
+test("loot_council_values", function()
+    local u = upgradeById("lootcouncil")
+    truthy(u and ns.Upgrades[5] == u, "lootcouncil is 5th")
+    eq(u.effects.killBonus, 0.05); eq(u.unlock.id, "raider"); eq(u.unlock.count, 25)
+    eq(u.baseCost, 5000); eq(u.growth, 1.2); eq(u.currentStat, "killBonus")
+end)
+
+test("upgrade_display_order", function()
+    local ids = {}
+    for _, u in ipairs(ns.Upgrades) do ids[#ids + 1] = u.id end
+    eq(table.concat(ids, ","),
+        "gear,raider,buff,squire,lootcouncil,tierset,raidgroup,worldbuff,legendary,guild")
 end)

@@ -398,3 +398,21 @@ test("advance_without_damage_has_zero_squire_share", function()
     local r = G.Advance(H.newState(ns), 5, first)
     eq(r.squireDealt, 0)
 end)
+
+test("kill_bonus_fraction", function()
+    eq(G.KillBonusFraction(H.newState(ns)), 0.25)
+    near(G.KillBonusFraction(H.newState(ns, { owned = { lootcouncil = 3 } })), 0.40)
+end)
+
+test("loot_council_raises_kill_gold_not_damage", function()
+    local a = H.newState(ns); local b = H.newState(ns, { owned = { lootcouncil = 2 } })
+    a.boss.hp, b.boss.hp = 1, 1
+    G.Click(a, first); G.Click(b, first)
+    near(b.gold - a.gold, 0.10 * 60); eq(G.ClickDamage(b), 1)
+end)
+
+test("loot_council_bonus_scales_with_rally", function()
+    local s = H.newState(ns, { owned = { lootcouncil = 1 }, rally = 5 }); s.boss.hp = 1
+    G.Click(s, first)
+    near(s.gold, (1 + 0.30 * 60) * ns.Config.rallyGoldMultiplier)
+end)

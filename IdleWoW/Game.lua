@@ -122,6 +122,11 @@ function Game.SquireDps(state)
     return clicks * Game.ClickDamage(state) * critFactor
 end
 
+-- Gold bonus on a kill, as a fraction of the boss's max HP: the base plus Loot Council.
+function Game.KillBonusFraction(state)
+    return ns.Config.killBonusFraction + sumEffect(state, "killBonus")
+end
+
 function Game.BossMaxHp(kills)
     return ns.Config.bossBaseHp * (1 + kills) ^ ns.Config.bossHpExponent
 end
@@ -259,7 +264,7 @@ local function dealDamage(state, amount)
     if boss.hp > EPSILON then return dealt, false end
 
     boss.hp = 0
-    earn(state, ns.Config.killBonusFraction * boss.maxHp)
+    earn(state, Game.KillBonusFraction(state) * boss.maxHp)
     state.kills = state.kills + 1
     state.respawn = ns.Config.respawnSeconds
     return dealt, true

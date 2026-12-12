@@ -6,11 +6,13 @@
 --   allDamageMult = m   multiplies all damage by m (compounds per copy)
 --   squireClicks  = n   n automatic clicks per second: damage per second of n * click damage,
 --                       crits averaged in (Game.SquireDps)
+--   killBonus     = f   adds f to the kill bonus (a fraction of the boss's max HP, paid as gold)
 -- currentStat (optional) shows a live value after the name and in the tooltip:
 --   "multiplier"   the current all-damage multiplier, e.g. "Buff (now x1.33)"
 --   "clickDamage"  the current damage per click, e.g. "Gear (now 24)"
 --   "raiderDps"    the current Raider damage per second, e.g. "Raider (now 36/s)"
 --   "squireDps"    the current Squire damage per second, e.g. "Squire (now 12/s)"
+--   "killBonus"    the current total kill bonus, e.g. "Loot Council (now 40%)"
 -- unlock (optional) = { id = "<upgrade id>", count = N }: hidden until you own N of that
 --   upgrade (or own one of this upgrade). Without it the upgrade is always visible.
 -- cost = baseCost * growth ^ owned
@@ -59,6 +61,17 @@ ns.Upgrades = {
         effects = { squireClicks = 0.5 },
         description = "+0.5 automatic clicks per second",
         currentStat = "squireDps",
+    },
+    {
+        id = "lootcouncil",
+        name = "Loot Council",
+        unlock = { id = "raider", count = 25 },
+        icon = "Interface\\Icons\\INV_Misc_Coin_02",
+        baseCost = 5000,
+        growth = 1.2,
+        effects = { killBonus = 0.05 },
+        description = "+5% boss HP as kill gold",
+        currentStat = "killBonus",
     },
     {
         id = "tierset",

@@ -27,7 +27,7 @@ directly. `UI.lua` and `Core.lua` are smoke-tested against a stubbed API (`tests
 ### Adding content
 
 - **An upgrade:** add an entry to `IdleWoW/Upgrades.lua`. Use the existing effect types
-  `clickFlat`, `raiderDps`, `allDamageMult` or `squireClicks`. A new effect type needs a small addition in
+  `clickFlat`, `raiderDps`, `allDamageMult`, `squireClicks` or `killBonus`. A new effect type needs a small addition in
   `Game.lua`.
 - **A boss:** add `{ name = "...", npc = <creature ID> }` to `IdleWoW/Bosses.lua`. Use
   `probe/` to check that the model loads first.
