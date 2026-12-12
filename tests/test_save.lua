@@ -75,3 +75,22 @@ test("load_repairs_bad_window", function()
     local w = S.Load({ window = { "TOPLEFT", "BOTTOMLEFT", 10, -20 } }, first).window
     eq(w[1], "TOPLEFT"); eq(w[4], -20)
 end)
+
+test("load_fresh_xp_zero", function()
+    eq(S.Load(nil, first).xp, 0)
+end)
+
+test("load_migrates_xp_from_gold_and_spending", function()
+    local s = S.Load({ gold = 100, owned = { gear = 2 } }, first)
+    near(s.xp, 100 + 15 + 17.25)
+end)
+
+test("load_keeps_valid_xp", function()
+    eq(S.Load({ gold = 5, xp = 9999 }, first).xp, 9999)
+end)
+
+test("offline_credit_adds_xp", function()
+    local s = H.newState(ns, { owned = { raider = 10 }, lastSeen = 1000 })
+    S.OfflineCredit(s, 1000 + 3600, first)
+    near(s.xp, 44828.02276405416, 1e-4)
+end)

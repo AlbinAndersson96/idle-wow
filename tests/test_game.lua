@@ -134,3 +134,28 @@ test("advance_counts_kill_from_float_slack", function()
     local r = G.Advance(s, 1 - 1e-10, first)
     eq(s.kills, 1); eq(r.kills, 1)
 end)
+
+-- XP: lifetime gold, never spent ------------------------------------------------
+
+test("click_earns_xp_like_gold", function()
+    local s = H.newState(ns); s.boss.hp = 1
+    G.Click(s)
+    eq(s.xp, 16); eq(s.xp, s.gold)
+end)
+
+test("advance_earns_xp_like_gold", function()
+    local s = H.newState(ns, { owned = { raider = 100 } })
+    G.Advance(s, 10, first)
+    near(s.xp, 775.3686932117924, 1e-6)
+end)
+
+test("buying_does_not_spend_xp", function()
+    local s = H.newState(ns, { gold = 20, xp = 20 })
+    G.Buy(s, "gear")
+    near(s.gold, 5); eq(s.xp, 20)
+end)
+
+test("total_spent_sums_all_purchases", function()
+    local s = H.newState(ns, { owned = { gear = 2, buff = 1 } })
+    near(G.TotalSpent(s), 15 + 17.25 + 500)
+end)

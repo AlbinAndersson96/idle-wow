@@ -22,7 +22,7 @@ local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
 
 local state, handlers
 local win, holder, overlay, model, fallbackIcon
-local goldText, rateText, nameText, hpFill, hpText, statsText, awayText
+local goldText, rateText, xpText, nameText, hpFill, hpText, statsText, awayText
 local rows = {}
 
 -- Timers driven by UI.Update
@@ -190,6 +190,10 @@ local function createLeftColumn()
     rateText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     rateText:SetPoint("BOTTOMLEFT", goldText, "BOTTOMRIGHT", 8, 2)
 
+    xpText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    xpText:SetPoint("BOTTOMRIGHT", win, "TOPLEFT", LEFT_X + STAGE_W, TOP_Y + 4)
+    xpText:SetTextColor(0.6, 0.8, 1)
+
     holder = CreateFrame("Frame", nil, win)
     holder:SetSize(STAGE_W, STAGE_H)
     holder:SetClipsChildren(true)
@@ -348,6 +352,7 @@ function UI.Refresh()
     local Game = ns.Game
     goldText:SetText(Format.Short(state.gold) .. " gold")
     rateText:SetText(("+%s/sec"):format(Format.Short(Game.RaiderDps(state))))
+    xpText:SetText(Format.Short(state.xp) .. " XP")
 
     local boss = state.boss
     local pct = boss.maxHp > 0 and boss.hp / boss.maxHp or 0

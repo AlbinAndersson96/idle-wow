@@ -24,6 +24,7 @@ function H.newState(ns, overrides)
     local s = {
         version = 1,
         gold = 0,
+        xp = 0,
         kills = 0,
         owned = {},
         boss = { index = 1, hp = hp, maxHp = hp },

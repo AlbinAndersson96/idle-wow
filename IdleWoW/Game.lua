@@ -57,6 +57,16 @@ function Game.CanAfford(state, id)
     return Game.UpgradeById(id) ~= nil and state.gold >= Game.UpgradeCost(state, id)
 end
 
+-- Gold ever paid for upgrades: the sum of baseCost * growth^n for n = 0 .. owned-1.
+function Game.TotalSpent(state)
+    local total = 0
+    for _, u in ipairs(ns.Upgrades) do
+        local n = owned(state, u.id)
+        if n > 0 then total = total + u.baseCost * (u.growth ^ n - 1) / (u.growth - 1) end
+    end
+    return total
+end
+
 function Game.Buy(state, id)
     if not Game.CanAfford(state, id) then return false end
     state.gold = state.gold - Game.UpgradeCost(state, id)
@@ -88,16 +98,22 @@ function Game.SpawnBoss(state, rng)
     state.respawn = 0
 end
 
+-- Everything earned goes to both gold (spendable) and XP (lifetime total, never spent).
+local function earn(state, amount)
+    state.gold = state.gold + amount
+    state.xp = state.xp + amount
+end
+
 -- The one place damage is applied. Returns dealt, killed.
 local function dealDamage(state, amount)
     local boss = state.boss
     local dealt = math.min(amount, boss.hp)
-    state.gold = state.gold + dealt
+    earn(state, dealt)
     boss.hp = boss.hp - dealt
     if boss.hp > EPSILON then return dealt, false end
 
     boss.hp = 0
-    state.gold = state.gold + ns.Config.killBonusFraction * boss.maxHp
+    earn(state, ns.Config.killBonusFraction * boss.maxHp)
     state.kills = state.kills + 1
     state.respawn = ns.Config.respawnSeconds
     return dealt, true

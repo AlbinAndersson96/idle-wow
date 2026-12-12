@@ -232,3 +232,13 @@ test("raider_row_shows_current_dps", function()
     end
     truthy(found, "Raider row shows 'now 3.3/s'")
 end)
+
+test("xp_shown_in_window", function()
+    setupCore({ gold = 10, xp = 12480, owned = {} })
+    SlashCmdList.IDLEWOW("")
+    local found = false
+    for _, w in ipairs(Stub.allWidgets) do
+        if w._text == "12,480 XP" then found = true end
+    end
+    truthy(found, "window shows '12,480 XP'")
+end)

@@ -48,6 +48,12 @@ function Save.Load(db, rng)
         if not isCount(count) then db.owned[id] = nil end
     end
 
+    -- XP is lifetime gold. Saves from before XP existed get gold + everything spent.
+    if not isAmount(db.xp) then
+        local migrated = db.gold + ns.Game.TotalSpent(db)
+        db.xp = isAmount(migrated) and migrated or db.gold
+    end
+
     if not bossValid(db.boss) then
         db.boss = nil
         ns.Game.SpawnBoss(db, rng)
