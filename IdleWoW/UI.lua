@@ -8,7 +8,7 @@ ns.UI = UI
 
 local Format = ns.Format
 
-local WIN_W, WIN_H = 620, 370 -- bottom = HP bar (356 px down) + 14 px margin
+local WIN_W, WIN_H = 700, 370 -- bottom = HP bar (356 px down) + 14 px margin
 local LEFT_X, TOP_Y = 14, -62
 local STAGE_W, STAGE_H = 340, 250
 local ROW_H, ROW_GAP = 46, 4
