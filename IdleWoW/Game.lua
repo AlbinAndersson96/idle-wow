@@ -111,6 +111,17 @@ function Game.RaiderDps(state)
     return sumEffect(state, "raiderDps") * Game.Multiplier(state)
 end
 
+-- Squires swing for click damage on their own: clicks per second times the average click,
+-- crits folded in. Click damage already carries the all-damage multiplier.
+function Game.SquireDps(state)
+    local clicks = sumEffect(state, "squireClicks")
+    if clicks <= 0 then return 0 end
+    local critFactor = 1
+    local chance, critDamage = Game.CritChance(state), Game.CritDamage(state)
+    if chance > 0 and critDamage > 0 then critFactor = 1 + chance * (critDamage - 1) end
+    return clicks * Game.ClickDamage(state) * critFactor
+end
+
 function Game.BossMaxHp(kills)
     return ns.Config.bossBaseHp * (1 + kills) ^ ns.Config.bossHpExponent
 end
@@ -277,11 +288,13 @@ end
 -- Runs `seconds` of game time: Raider damage, kills and respawn pauses, any number of
 -- them, so a long frame gap or offline time behaves the same as many small steps.
 -- ignoreRespawn = true spawns the next boss instantly (used for offline credit).
--- Returns { dealt, kills, gold, spawned }.
+-- Damage per second is Raiders plus Squires.
+-- Returns { dealt, squireDealt, kills, gold, spawned }; squireDealt is the Squire part of dealt.
 function Game.Advance(state, seconds, rng, ignoreRespawn)
-    local result = { dealt = 0, kills = 0, gold = 0, spawned = false }
+    local result = { dealt = 0, squireDealt = 0, kills = 0, gold = 0, spawned = false }
     local goldBefore = state.gold
-    local dps = Game.RaiderDps(state)
+    local squireDps = Game.SquireDps(state)
+    local dps = Game.RaiderDps(state) + squireDps
     local remaining = seconds
 
     while remaining > 0 do
@@ -327,5 +340,6 @@ function Game.Advance(state, seconds, rng, ignoreRespawn)
     end
 
     result.gold = state.gold - goldBefore
+    if dps > 0 then result.squireDealt = result.dealt * squireDps / dps end
     return result
 end
