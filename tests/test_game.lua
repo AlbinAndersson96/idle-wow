@@ -347,3 +347,10 @@ test("level_bonus_stacks_with_rally", function()
     near(G.GoldMultiplier(s), 2 * 1.07)
     eq(G.LevelBonus(H.newState(ns)), 0)
 end)
+
+-- More upgrades -------------------------------------------------------------------
+
+test("tier_upgrades_stack_with_base_ones", function()
+    local s = H.newState(ns, { owned = { gear = 1, tierset = 1, raider = 1, raidgroup = 1, worldbuff = 1 } })
+    near(G.ClickDamage(s), (1 + 1 + 25) * 1.25); near(G.RaiderDps(s), 41 * 1.25)
+end)

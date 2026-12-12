@@ -1,6 +1,10 @@
 local H = dofile("tests/helpers.lua")
 local ns = H.loadAddon(H.PURE)
 
+local function upgradeById(id)
+    for _, u in ipairs(ns.Upgrades) do if u.id == id then return u end end
+end
+
 test("upgrades_have_required_fields_and_unique_ids", function()
     local seen = {}
     for _, u in ipairs(ns.Upgrades) do
@@ -9,7 +13,7 @@ test("upgrades_have_required_fields_and_unique_ids", function()
         truthy(u.name and u.icon and u.description, u.id .. " text fields")
         truthy(u.baseCost > 0 and u.growth > 1 and type(u.effects) == "table", u.id .. " numbers")
     end
-    eq(#ns.Upgrades, 3)
+    eq(#ns.Upgrades, 8)
 end)
 
 test("spec_upgrade_values", function()
@@ -119,4 +123,18 @@ test("config_rally_values", function()
     local c = ns.Config
     eq(c.rallyMinInterval, 30); eq(c.rallyMaxInterval, 90); eq(c.rallyIconSeconds, 5)
     eq(c.rallyDuration, 10); eq(c.rallyGoldMultiplier, 2); eq(c.rallyIcon, 134153)
+end)
+
+test("tier_upgrade_values", function()
+    local function check(id, key, val, unlockId, count, cost, growth, stat)
+        local u = upgradeById(id)
+        truthy(u, id .. " exists")
+        eq(u.effects[key], val); eq(u.unlock.id, unlockId); eq(u.unlock.count, count)
+        eq(u.baseCost, cost); eq(u.growth, growth); eq(u.currentStat, stat)
+    end
+    check("tierset",   "clickFlat",     25,   "buff",      10, 20000,    1.15, "clickDamage")
+    check("raidgroup", "raiderDps",     40,   "tierset",   10, 100000,   1.15, "raiderDps")
+    check("worldbuff", "allDamageMult", 1.25, "raidgroup", 10, 1000000,  1.5,  "multiplier")
+    check("legendary", "clickFlat",     500,  "worldbuff", 5,  5000000,  1.15, "clickDamage")
+    check("guild",     "raiderDps",     1000, "legendary", 10, 25000000, 1.15, "raiderDps")
 end)
