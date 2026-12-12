@@ -51,6 +51,7 @@ end
 local CURRENT_STATS = {
     multiplier = function() return multiplierText(ns.Game.Multiplier(state)) end,
     clickDamage = function() return amountText(ns.Game.ClickDamage(state)) end,
+    raiderDps = function() return amountText(ns.Game.RaiderDps(state)) .. "/s" end,
 }
 
 local function currentStatText(upgrade)

@@ -77,3 +77,7 @@ end)
 test("gear_declares_click_damage_stat", function()
     eq(ns.Upgrades[1].currentStat, "clickDamage")
 end)
+
+test("raider_declares_dps_stat", function()
+    eq(ns.Upgrades[2].currentStat, "raiderDps")
+end)

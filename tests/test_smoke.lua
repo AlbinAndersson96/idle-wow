@@ -222,3 +222,13 @@ test("gear_row_shows_current_click_damage", function()
     end
     truthy(found, "Gear row shows 'now 3.6'")
 end)
+
+test("raider_row_shows_current_dps", function()
+    setupCore({ owned = { raider = 3, buff = 1 } }) -- 3 * 1.1 = 3.3
+    SlashCmdList.IDLEWOW("")
+    local found = false
+    for _, w in ipairs(Stub.allWidgets) do
+        if type(w._text) == "string" and w._text:find("^Raider.*now 3%.3/s") then found = true end
+    end
+    truthy(found, "Raider row shows 'now 3.3/s'")
+end)
