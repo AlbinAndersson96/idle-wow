@@ -27,6 +27,10 @@ local handlers = {
             UI.Refresh()
         end
     end,
+    onRallyClick = function()
+        Game.ActivateRally(state)
+        UI.Refresh()
+    end,
     onResetRequest = function()
         StaticPopup_Show("IDLEWOW_RESET")
     end,
@@ -86,6 +90,7 @@ end)
 core:SetScript("OnUpdate", function(_, dt)
     if not state then return end
     local r = Game.Advance(state, dt)
+    Game.TickRally(state, dt)
     UI.AddRaiderDamage(r.dealt)
     if r.kills > 0 and state.respawn > 0 then UI.ShowDeath() end
     if r.spawned then UI.ShowSpawn() end

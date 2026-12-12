@@ -386,3 +386,45 @@ test("slash_reset_asks_for_confirmation", function()
     SlashCmdList.IDLEWOW("reset")
     eq(Stub.popups[#Stub.popups], "IDLEWOW_RESET"); eq(IdleWoWDB.gold, 50)
 end)
+
+-- Rallying Cry in the window -----------------------------------------------------------
+
+local function rallySetup()
+    local ns, core = setupCore({ owned = { gear = 1 } })
+    ns.Config.rallyMinInterval, ns.Config.rallyMaxInterval = 0.01, 0.01
+    SlashCmdList.IDLEWOW("")
+    for _ = 1, 3 do Stub.fire(core, "OnUpdate", 1 / 60) end
+    local icon = findAll(function(w) return w.isRallyIcon end)[1]
+    return ns, core, icon
+end
+
+test("rally_icon_appears_with_right_texture", function()
+    local ns, core, icon = rallySetup()
+    truthy(icon, "rally icon exists")
+    eq(icon:IsShown(), true)
+    eq(#findAll(function(w) return w._texture == 134153 end) >= 1, true)
+end)
+
+test("rally_icon_click_activates_without_hitting_boss", function()
+    local ns, core, icon = rallySetup()
+    local hp = IdleWoWDB.boss.hp
+    Stub.fire(icon, "OnClick", "LeftButton")
+    eq(IdleWoWDB.rally, 10); eq(IdleWoWDB.boss.hp, hp); eq(icon:IsShown(), false)
+end)
+
+test("rally_icon_vanishes_after_lifetime", function()
+    local ns, core, icon = rallySetup()
+    ns.Config.rallyMinInterval, ns.Config.rallyMaxInterval = 1000, 1000
+    for _ = 1, 5 * 60 + 5 do Stub.fire(core, "OnUpdate", 1 / 60) end
+    eq(icon:IsShown(), false); eq(IdleWoWDB.rally, nil)
+end)
+
+test("rally_text_shown_while_active", function()
+    local ns, core, icon = rallySetup()
+    Stub.fire(icon, "OnClick", "LeftButton")
+    for _ = 1, 12 do Stub.fire(core, "OnUpdate", 1 / 60) end
+    eq(#findAll(function(w) return type(w._text) == "string" and w._text:find("Rallying Cry") and w:IsShown() end), 1)
+    for _ = 1, 11 * 60 do Stub.fire(core, "OnUpdate", 1 / 60) end
+    eq(IdleWoWDB.rally, nil)
+    eq(#findAll(function(w) return type(w._text) == "string" and w._text:find("Rallying Cry") and w:IsShown() end), 0)
+end)

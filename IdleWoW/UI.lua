@@ -23,7 +23,13 @@ local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
 local state, handlers
 local win, holder, overlay, model, fallbackIcon
 local goldText, rateText, xpText, nameText, hpFill, hpText, awayText
+local rallyIcon, rallyGlow, rallyText
 local rows = {}
+
+-- Rallying Cry pop-up: seconds until the next one (nil = not scheduled yet), seconds the
+-- current one has left (0 = not showing), and a clock for its glow pulse.
+local rallyCountdown, rallyLeft, rallyClock = nil, 0, 0
+local RALLY_SIZE, RALLY_FADE_IN, RALLY_FADE_OUT = 48, 0.3, 1.0
 
 -- Timers driven by UI.Update
 local shakeLeft, hitAnimLeft, fadeLeft, modelCheckLeft = 0, 0, 0, 0
@@ -246,6 +252,33 @@ local function createLeftColumn()
     fallbackIcon:SetPoint("CENTER")
     fallbackIcon:Hide()
     UI._fallbackIcon = fallbackIcon -- exposed for tests
+
+    -- Rallying Cry: clickable icon with a pulsing gold glow, above the boss.
+    rallyIcon = CreateFrame("Button", nil, overlay)
+    rallyIcon.isRallyIcon = true
+    rallyIcon:SetSize(RALLY_SIZE, RALLY_SIZE)
+    rallyIcon:SetFrameLevel(overlay:GetFrameLevel() + 2)
+    rallyGlow = rallyIcon:CreateTexture(nil, "BACKGROUND")
+    rallyGlow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+    rallyGlow:SetBlendMode("ADD")
+    rallyGlow:SetVertexColor(1, 0.8, 0.2)
+    rallyGlow:SetSize(RALLY_SIZE * 2, RALLY_SIZE * 2)
+    rallyGlow:SetPoint("CENTER")
+    local rallyTex = rallyIcon:CreateTexture(nil, "ARTWORK")
+    rallyTex:SetTexture(ns.Config.rallyIcon)
+    rallyTex:SetAllPoints()
+    rallyIcon:SetScript("OnClick", function()
+        rallyLeft = 0
+        rallyIcon:Hide()
+        rallyCountdown = nil
+        handlers.onRallyClick()
+    end)
+    rallyIcon:Hide()
+
+    rallyText = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    rallyText:SetPoint("BOTTOM", 0, 8)
+    rallyText:SetTextColor(1, 0.82, 0)
+    rallyText:Hide()
 
     awayText = overlay:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     awayText:SetPoint("TOP", 0, -6)
@@ -541,7 +574,13 @@ end
 function UI.Refresh()
     local Game = ns.Game
     goldText:SetText(Format.Short(state.gold) .. " gold")
-    rateText:SetText(("+%s/sec"):format(Format.Short(Game.RaiderDps(state))))
+    rateText:SetText(("+%s/sec"):format(Format.Short(Game.RaiderDps(state) * Game.GoldMultiplier(state))))
+    if state.rally then
+        rallyText:SetText(("Rallying Cry: x%d gold (%ds)"):format(ns.Config.rallyGoldMultiplier, math.ceil(state.rally)))
+        rallyText:Show()
+    else
+        rallyText:Hide()
+    end
     xpText:SetText(Format.Short(state.xp) .. " XP")
 
     local boss = state.boss
@@ -645,8 +684,40 @@ function UI.ShowAway(report)
     awayText:Show()
 end
 
+local function updateRally(dt)
+    local c = ns.Config
+    if rallyLeft > 0 then
+        rallyLeft = rallyLeft - dt
+        if rallyLeft <= 0 then
+            rallyLeft = 0
+            rallyIcon:Hide()
+            rallyCountdown = nil
+            return
+        end
+        local shown = c.rallyIconSeconds - rallyLeft
+        rallyIcon:SetAlpha(math.min(1, shown / RALLY_FADE_IN, rallyLeft / RALLY_FADE_OUT))
+        rallyClock = rallyClock + dt
+        rallyGlow:SetAlpha(0.55 + 0.45 * math.sin(rallyClock * 6))
+        return
+    end
+    if not rallyCountdown then
+        rallyCountdown = c.rallyMinInterval + math.random() * (c.rallyMaxInterval - c.rallyMinInterval)
+    end
+    rallyCountdown = rallyCountdown - dt
+    if rallyCountdown <= 0 then
+        local margin = RALLY_SIZE
+        rallyIcon:ClearAllPoints()
+        rallyIcon:SetPoint("CENTER", overlay, "BOTTOMLEFT",
+            margin + math.random() * (STAGE_W - 2 * margin), margin + math.random() * (STAGE_H - 2 * margin))
+        rallyLeft, rallyClock = c.rallyIconSeconds, 0
+        rallyIcon:SetAlpha(0)
+        rallyIcon:Show()
+    end
+end
+
 function UI.Update(dt)
     updateFloaters(dt)
+    updateRally(dt)
 
     if shakeLeft > 0 then
         shakeLeft = shakeLeft - dt
