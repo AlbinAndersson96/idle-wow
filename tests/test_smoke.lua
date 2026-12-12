@@ -202,3 +202,13 @@ test("tune_facing", function()
     near(model._facing, -math.pi / 4)
     truthy((Stub.printed[#Stub.printed] or ""):find("facing = %-45"), "prints facing")
 end)
+
+test("buff_row_shows_current_multiplier", function()
+    local ns = setupCore({ owned = { buff = 2 } })
+    SlashCmdList.IDLEWOW("")
+    local found = false
+    for _, w in ipairs(Stub.allWidgets) do
+        if type(w._text) == "string" and w._text:find("now x1%.21") then found = true end
+    end
+    truthy(found, "Buff row shows 'now x1.21'")
+end)

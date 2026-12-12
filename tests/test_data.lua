@@ -69,3 +69,7 @@ end)
 test("hakkar_removed_broken_model", function()
     eq(bossNamed("Hakkar"), nil)
 end)
+
+test("buff_declares_current_multiplier_stat", function()
+    eq(ns.Upgrades[3].currentStat, "multiplier")
+end)

@@ -36,6 +36,21 @@ local function currentBoss()
     return ns.Bosses[state.boss.index] or ns.Bosses[1]
 end
 
+-- Live values an upgrade can show next to its description (Upgrades.lua: currentStat).
+local function multiplierText(m)
+    if m < 1000 then return ("x%.2f"):format(m) end
+    return "x" .. Format.Short(m)
+end
+
+local CURRENT_STATS = {
+    multiplier = function() return multiplierText(ns.Game.Multiplier(state)) end,
+}
+
+local function currentStatText(upgrade)
+    local fn = upgrade.currentStat and CURRENT_STATS[upgrade.currentStat]
+    return fn and fn() or nil
+end
+
 local function durationText(seconds)
     local h = math.floor(seconds / 3600)
     local m = math.floor((seconds % 3600) / 60)
@@ -233,6 +248,8 @@ local function showTooltip(row)
     GameTooltip:SetText(u.name, 1, 1, 1)
     GameTooltip:AddLine(u.description, 1, 0.82, 0, true)
     GameTooltip:AddLine(("Owned: %d"):format(state.owned[u.id] or 0), 0.8, 0.8, 0.8)
+    local current = currentStatText(u)
+    if current then GameTooltip:AddLine("Current: " .. current, 0.8, 0.8, 0.8) end
     GameTooltip:AddLine(("Cost: %s gold"):format(Format.Short(math.ceil(ns.Game.UpgradeCost(state, u.id)))),
         0.8, 0.8, 0.8)
     GameTooltip:Show()
@@ -256,9 +273,9 @@ local function createRow(parent, upgrade, index, width)
     icon:SetSize(36, 36)
     icon:SetPoint("LEFT", 5, 0)
 
-    local name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, 0)
-    name:SetText(upgrade.name)
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    row.name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, 0)
+    row.name:SetText(upgrade.name)
 
     local desc = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     desc:SetPoint("LEFT", icon, "RIGHT", 8, -1)
@@ -336,6 +353,10 @@ function UI.Refresh()
         local id = row.upgrade.id
         local affordable = Game.CanAfford(state, id)
         row.owned:SetText(state.owned[id] or 0)
+        local current = currentStatText(row.upgrade)
+        if current then
+            row.name:SetText(("%s  |cffffffff(now %s)|r"):format(row.upgrade.name, current))
+        end
         row.cost:SetText(Format.Short(math.ceil(Game.UpgradeCost(state, id))) .. " gold")
         if affordable then row.cost:SetTextColor(1, 0.82, 0) else row.cost:SetTextColor(1, 0.25, 0.25) end
         row:SetAlpha(affordable and 1 or 0.5)
