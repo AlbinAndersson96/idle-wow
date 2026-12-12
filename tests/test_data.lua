@@ -100,3 +100,17 @@ test("upgrade_unlock_rules", function()
     eq(ns.Upgrades[2].unlock.id, "gear"); eq(ns.Upgrades[2].unlock.count, 10)
     eq(ns.Upgrades[3].unlock.id, "raider"); eq(ns.Upgrades[3].unlock.count, 10)
 end)
+
+test("upgrade_unlocks_reference_real_upgrades", function()
+    local ids = {}
+    for _, u in ipairs(ns.Upgrades) do ids[u.id] = true end
+    for _, u in ipairs(ns.Upgrades) do
+        if u.unlock then
+            truthy(ids[u.unlock.id] and u.unlock.id ~= u.id, u.id .. " unlock.id must be another upgrade")
+            truthy(type(u.unlock.count) == "number" and u.unlock.count >= 1, u.id .. " unlock.count >= 1")
+        end
+    end
+    -- the check itself must catch a typo
+    local bad = { id = "x", unlock = { id = "geer", count = 10 } }
+    truthy(not ids[bad.unlock.id], "typo detected")
+end)

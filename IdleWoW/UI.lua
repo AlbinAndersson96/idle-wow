@@ -559,6 +559,8 @@ function UI.Refresh()
         for _, region in ipairs({ row.icon, row.name, row.desc, row.cost, row.owned }) do
             region:SetAlpha(alpha)
         end
+        -- A freshly revealed upgrade is usually unaffordable; keep its "New!" name bright.
+        if Game.IsUpgradeNew(state, id) then row.name:SetAlpha(1) end
     end
     layoutList()
 end
