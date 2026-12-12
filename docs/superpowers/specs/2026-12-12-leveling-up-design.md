@@ -29,7 +29,8 @@ permanent bonus to all gold and XP gains: +1% for every full 10M XP they have at
     - The "+X/sec" figure includes the bonus.
     - The XP line, above the stage on the right, changes with progress:
       - Before 10M XP, as level 0: `3.2M / 10M XP`
-      - With a level: `47.1M XP · Level 2 (+7%)`
+      - With a level: `47.1M XP`, with `Level 2 (+7%)` on its own line below it (changed
+        2026-12-12 at the owner's request: one combined line ran into the gold text)
     - At 10M XP or more, a `Level Up +4%` button appears next to Reset. Its tooltip says what
       will be wiped and when the next +1% comes (the next multiple of 10M).
   - **Confirmation:** a Yes/No popup, like Reset's: "Level Up for a permanent +4% gold and XP?
