@@ -15,14 +15,17 @@ end
 
 local handlers = {
     onBossClick = function()
-        local dealt, killed = Game.Click(state)
+        local dealt, killed, crit = Game.Click(state)
         if dealt > 0 then
-            UI.ShowHit(dealt, killed)
+            UI.ShowHit(dealt, killed, crit)
             UI.Refresh()
         end
     end,
     onBuy = function(id)
         if Game.Buy(state, id) then UI.Refresh() end
+    end,
+    onBuyEnhancement = function(id)
+        if Game.BuyEnhancement(state, id) then UI.Refresh() end
     end,
 }
 

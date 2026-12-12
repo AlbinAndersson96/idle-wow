@@ -38,7 +38,7 @@ test("ui_builds_and_updates", function()
 
     local rows = {}
     for _, b in ipairs(Stub.framesOfKind("Button")) do
-        if b._scripts.OnClick then rows[#rows + 1] = b end
+        if b.upgrade then rows[#rows + 1] = b end
     end
     eq(#rows, #ns.Upgrades, "one clickable row per upgrade")
     Stub.fire(rows[1], "OnClick", "LeftButton")
@@ -249,4 +249,44 @@ test("no_kills_text_under_hp_bar", function()
     for _, w in ipairs(Stub.allWidgets) do
         if type(w._text) == "string" then truthy(not w._text:find("^Kills"), "found: " .. w._text) end
     end
+end)
+
+-- Enhancements in the window ----------------------------------------------------
+
+local function findAll(pred)
+    local out = {}
+    for _, w in ipairs(Stub.allWidgets) do if pred(w) then out[#out + 1] = w end end
+    return out
+end
+
+test("enhancement_toggle_hidden_until_unlocked", function()
+    setupCore({ owned = { gear = 9 } }); SlashCmdList.IDLEWOW("")
+    local t = findAll(function(w) return w.toggleFor == "gear" end)[1]
+    truthy(t and not t:IsShown(), "no toggle below 10 Gear")
+end)
+
+test("expand_and_buy_enhancement", function()
+    setupCore({ owned = { gear = 10 }, gold = 3000 }); SlashCmdList.IDLEWOW("")
+    local t = findAll(function(w) return w.toggleFor == "gear" end)[1]
+    truthy(t:IsShown(), "toggle shown at 10 Gear")
+    local sub = findAll(function(w) return w.enhancement and w.enhancement.id == "crusader" end)[1]
+    eq(sub:IsShown(), false)
+    Stub.fire(t, "OnClick", "LeftButton")
+    eq(sub:IsShown(), true)
+    Stub.fire(sub, "OnClick", "LeftButton")
+    eq(IdleWoWDB.enhancements.crusader, true); eq(IdleWoWDB.gold, 500)
+    eq(sub:IsShown(), false); eq(t:IsShown(), false)
+end)
+
+test("expand_grows_scroll_content", function()
+    local ns = setupCore({ owned = { gear = 10 } }); SlashCmdList.IDLEWOW("")
+    local before = ns.UI._content._height
+    Stub.fire(findAll(function(w) return w.toggleFor == "gear" end)[1], "OnClick", "LeftButton")
+    truthy(ns.UI._content._height > before, "content grew")
+end)
+
+test("crit_floater", function()
+    local ns = setupCore({}); SlashCmdList.IDLEWOW("")
+    ns.UI.ShowHit(110, false, true)
+    eq(#findAll(function(w) return w._text == "110!" end), 1)
 end)

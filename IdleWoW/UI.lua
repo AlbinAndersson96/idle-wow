@@ -76,11 +76,17 @@ end
 ---------------------------------------------------------------------------
 local floaters, freeFloaters = {}, {}
 
-local function spawnFloater(text, x, y, big)
+local function spawnFloater(text, x, y, big, crit)
     local fs = tremove(freeFloaters)
     if not fs then fs = overlay:CreateFontString(nil, "OVERLAY") end
     fs:SetFontObject(big and "GameFontNormalHuge" or "GameFontHighlight")
-    if big then fs:SetTextColor(1, 0.82, 0) else fs:SetTextColor(0.85, 0.85, 0.85) end
+    if crit then
+        fs:SetTextColor(1, 0.5, 0.1)
+    elseif big then
+        fs:SetTextColor(1, 0.82, 0)
+    else
+        fs:SetTextColor(0.85, 0.85, 0.85)
+    end
     fs:SetText(text)
     fs.x, fs.y, fs.age, fs.baseAlpha = x, y, 0, big and 1 or 0.7
     fs:SetAlpha(fs.baseAlpha)
@@ -251,11 +257,33 @@ local function createLeftColumn()
     hpText:SetDrawLayer("OVERLAY", 7)
 end
 
+local SUB_H, SUB_INDENT = 36, 16
+local ENH_COLOR = { 0.78, 0.49, 1 } -- purple, used for everything Enhancement-related
+local PLUS_TEXTURE = "Interface\\Buttons\\UI-PlusButton-Up"
+local MINUS_TEXTURE = "Interface\\Buttons\\UI-MinusButton-Up"
+
+local content            -- scroll child holding rows and sub-rows
+local subRows = {}       -- one Button per Enhancement, in data order
+local expanded = {}      -- [upgradeId] = true while that row is expanded (not saved)
+
+-- Text for an upgrade's per-copy effect, used when an Enhancement has changed it.
+local PER_COPY_TEXT = {
+    clickFlat = function(v) return ("+%s click damage"):format(amountText(v)) end,
+    raiderDps = function(v) return ("+%s damage per second"):format(amountText(v)) end,
+    allDamageMult = function(v) return ("x%.2f all damage"):format(v) end,
+}
+
 local function showTooltip(row)
     local u = row.upgrade
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:SetText(u.name, 1, 1, 1)
     GameTooltip:AddLine(u.description, 1, 0.82, 0, true)
+    for key, base in pairs(u.effects) do
+        local value = ns.Game.EffectValue(state, u, key)
+        if value ~= base and PER_COPY_TEXT[key] then
+            GameTooltip:AddLine("Per copy: " .. PER_COPY_TEXT[key](value), ENH_COLOR[1], ENH_COLOR[2], ENH_COLOR[3])
+        end
+    end
     GameTooltip:AddLine(("Owned: %d"):format(state.owned[u.id] or 0), 0.8, 0.8, 0.8)
     local current = currentStatText(u)
     if current then GameTooltip:AddLine("Current: " .. current, 0.8, 0.8, 0.8) end
@@ -264,11 +292,24 @@ local function showTooltip(row)
     GameTooltip:Show()
 end
 
-local function createRow(parent, upgrade, index, width)
+local function showEnhancementTooltip(owner, e, bought)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    GameTooltip:SetText(e.name, ENH_COLOR[1], ENH_COLOR[2], ENH_COLOR[3])
+    GameTooltip:AddLine(e.description, 1, 0.82, 0, true)
+    if bought then
+        GameTooltip:AddLine("Owned", 0.5, 1, 0.5)
+    else
+        GameTooltip:AddLine(("Cost: %s gold (one-time)"):format(Format.Short(e.cost)), 0.8, 0.8, 0.8)
+    end
+    GameTooltip:Show()
+end
+
+local function hideTooltip() GameTooltip:Hide() end
+
+local function createRow(parent, upgrade, width)
     local row = CreateFrame("Button", nil, parent)
     row.upgrade = upgrade
     row:SetSize(width, ROW_H)
-    row:SetPoint("TOPLEFT", 0, -(index - 1) * (ROW_H + ROW_GAP))
 
     local bg = row:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
@@ -296,10 +337,131 @@ local function createRow(parent, upgrade, index, width)
     row.owned = row:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     row.owned:SetPoint("RIGHT", -8, 0)
 
+    -- Expand button (+/-) with a purple count of visible Enhancements.
+    row.toggle = CreateFrame("Button", nil, row)
+    row.toggle.toggleFor = upgrade.id
+    row.toggle:SetSize(18, 18)
+    row.toggle:SetPoint("RIGHT", row.owned, "LEFT", -8, 0)
+    row.toggle:SetNormalTexture(PLUS_TEXTURE)
+    row.toggle:SetScript("OnClick", function()
+        expanded[upgrade.id] = (not expanded[upgrade.id]) or nil
+        UI.Refresh()
+    end)
+    row.badge = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.badge:SetPoint("BOTTOM", row.toggle, "TOP", 0, 0)
+    row.badge:SetTextColor(ENH_COLOR[1], ENH_COLOR[2], ENH_COLOR[3])
+
+    -- One small purple square per bought Enhancement, bottom right; hover for its name.
+    row.pips = {}
+    for _, e in ipairs(ns.Enhancements or {}) do
+        if e.parent == upgrade.id then
+            local pip = CreateFrame("Frame", nil, row)
+            pip.enhancementPip = e
+            pip:SetSize(10, 10)
+            local tex = pip:CreateTexture(nil, "OVERLAY")
+            tex:SetAllPoints()
+            tex:SetColorTexture(ENH_COLOR[1], ENH_COLOR[2], ENH_COLOR[3], 1)
+            pip:EnableMouse(true)
+            pip:SetScript("OnEnter", function(self) showEnhancementTooltip(self, e, true) end)
+            pip:SetScript("OnLeave", hideTooltip)
+            pip:Hide()
+            row.pips[#row.pips + 1] = pip
+        end
+    end
+
     row:SetScript("OnClick", function() handlers.onBuy(upgrade.id) end)
     row:SetScript("OnEnter", showTooltip)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    row:SetScript("OnLeave", hideTooltip)
     return row
+end
+
+local function createSubRow(parent, e, width)
+    local sub = CreateFrame("Button", nil, parent)
+    sub.enhancement = e
+    sub:SetSize(width - SUB_INDENT, SUB_H)
+
+    local bg = sub:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0.11, 0.06, 0.17, 0.9)
+    local border = sub:CreateTexture(nil, "BORDER")
+    border:SetPoint("TOPLEFT"); border:SetPoint("BOTTOMLEFT")
+    border:SetWidth(2)
+    border:SetColorTexture(ENH_COLOR[1], ENH_COLOR[2], ENH_COLOR[3], 1)
+    local hl = sub:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(ENH_COLOR[1], ENH_COLOR[2], ENH_COLOR[3], 0.15)
+
+    local icon = sub:CreateTexture(nil, "ARTWORK")
+    icon:SetTexture(e.icon)
+    icon:SetSize(28, 28)
+    icon:SetPoint("LEFT", 6, 0)
+
+    local name = sub:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 6, 0)
+    name:SetTextColor(ENH_COLOR[1], ENH_COLOR[2], ENH_COLOR[3])
+    name:SetText(e.name)
+
+    local desc = sub:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    desc:SetPoint("LEFT", icon, "RIGHT", 6, -1)
+    desc:SetText(e.description)
+
+    sub.cost = sub:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    sub.cost:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 6, 0)
+    sub.cost:SetText(Format.Short(e.cost) .. " gold")
+
+    sub:SetScript("OnClick", function() handlers.onBuyEnhancement(e.id) end)
+    sub:SetScript("OnEnter", function(self) showEnhancementTooltip(self, e, false) end)
+    sub:SetScript("OnLeave", hideTooltip)
+    sub:Hide()
+    return sub
+end
+
+-- Places rows top to bottom, with the visible Enhancements of expanded rows under their
+-- parent, and sizes the scroll content to fit.
+local function layoutList()
+    local Game = ns.Game
+    local y = 0
+    for _, row in ipairs(rows) do
+        local id = row.upgrade.id
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+        y = y + ROW_H + ROW_GAP
+
+        local visibleCount = #Game.VisibleEnhancements(state, id)
+        if visibleCount == 0 then expanded[id] = nil end
+        row.toggle:SetShown(visibleCount > 0)
+        row.toggle:SetNormalTexture(expanded[id] and MINUS_TEXTURE or PLUS_TEXTURE)
+        row.badge:SetShown(visibleCount > 0)
+        row.badge:SetText(visibleCount)
+
+        local shownPips = 0
+        for _, pip in ipairs(row.pips) do
+            local bought = Game.HasEnhancement(state, pip.enhancementPip.id)
+            pip:SetShown(bought)
+            if bought then
+                pip:ClearAllPoints()
+                pip:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -4 - shownPips * 12, 3)
+                shownPips = shownPips + 1
+            end
+        end
+
+        for _, sub in ipairs(subRows) do
+            local e = sub.enhancement
+            if e.parent == id then
+                local show = expanded[id] and Game.IsEnhancementVisible(state, e.id)
+                sub:SetShown(show and true or false)
+                if show then
+                    sub:ClearAllPoints()
+                    sub:SetPoint("TOPLEFT", content, "TOPLEFT", SUB_INDENT, -y)
+                    y = y + SUB_H + ROW_GAP
+                    local affordable = state.gold >= e.cost
+                    sub:SetAlpha(affordable and 1 or 0.5)
+                    if affordable then sub.cost:SetTextColor(1, 0.82, 0) else sub.cost:SetTextColor(1, 0.25, 0.25) end
+                end
+            end
+        end
+    end
+    content:SetHeight(math.max(1, y))
 end
 
 local function createRightColumn()
@@ -313,13 +475,18 @@ local function createRightColumn()
     scroll:SetPoint("BOTTOMRIGHT", -32, 14)
     local width = WIN_W - x - 32
 
-    local content = CreateFrame("Frame", nil, scroll)
+    content = CreateFrame("Frame", nil, scroll)
     content:SetSize(width, #ns.Upgrades * (ROW_H + ROW_GAP))
     scroll:SetScrollChild(content)
+    UI._content = content -- exposed for tests
 
     for i, upgrade in ipairs(ns.Upgrades) do
-        rows[i] = createRow(content, upgrade, i, width)
+        rows[i] = createRow(content, upgrade, width)
     end
+    for i, e in ipairs(ns.Enhancements or {}) do
+        subRows[i] = createSubRow(content, e, width)
+    end
+    layoutList()
 end
 
 ---------------------------------------------------------------------------
@@ -370,15 +537,17 @@ function UI.Refresh()
         if affordable then row.cost:SetTextColor(1, 0.82, 0) else row.cost:SetTextColor(1, 0.25, 0.25) end
         row:SetAlpha(affordable and 1 or 0.5)
     end
+    layoutList()
 end
 
 -- A click landed: floater at the cursor, shake, hit or death animation.
-function UI.ShowHit(amount, killed)
+function UI.ShowHit(amount, killed, crit)
     if not UI.IsShown() then return end
     local cx, cy = GetCursorPosition()
     local scale = overlay:GetEffectiveScale()
     local ox, oy = overlay:GetCenter()
-    spawnFloater(Format.Short(amount), cx / scale - ox, cy / scale - oy, true)
+    local text = Format.Short(amount) .. (crit and "!" or "")
+    spawnFloater(text, cx / scale - ox, cy / scale - oy, true, crit)
     shakeLeft = SHAKE_SECONDS
 
     if killed then

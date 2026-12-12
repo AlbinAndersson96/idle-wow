@@ -21,6 +21,8 @@ local function widget(kind, name, parent)
         SetPosition = function(self, x, y, z) self._pos = { x, y, z } end,
         SetCamDistanceScale = function(self, v) self._zoom = v end,
         SetFacing = function(self, v) self._facing = v end,
+        SetHeight = function(self, h) self._height = h end,
+        SetSize = function(self, w, h) self._width, self._height = w, h end,
         HasAnimation = function() return true end,
         GetAlpha = function() return 1 end,
         GetFrameLevel = function() return 1 end,
@@ -46,7 +48,9 @@ local function widget(kind, name, parent)
     return setmetatable(w, {
         __index = function(_, key)
             if methods[key] then return methods[key] end
-            if type(key) == "string" and key:sub(1, 1) == "_" then return nil end -- unset records
+            -- WoW methods are Capitalized; anything else (records like _pos, fields the addon
+            -- sets like .upgrade) reads as nil when unset.
+            if type(key) ~= "string" or not key:match("^%u") then return nil end
             return function() end
         end,
     })
