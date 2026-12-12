@@ -22,7 +22,7 @@ local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
 
 local state, handlers
 local win, holder, overlay, model, fallbackIcon
-local goldText, rateText, xpText, nameText, hpFill, hpText, statsText, awayText
+local goldText, rateText, xpText, nameText, hpFill, hpText, awayText
 local rows = {}
 
 -- Timers driven by UI.Update
@@ -249,9 +249,6 @@ local function createLeftColumn()
     hpText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     hpText:SetPoint("CENTER", hpBg)
     hpText:SetDrawLayer("OVERLAY", 7)
-
-    statsText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    statsText:SetPoint("TOPLEFT", hpBg, "BOTTOMLEFT", 0, -8)
 end
 
 local function showTooltip(row)
@@ -360,7 +357,6 @@ function UI.Refresh()
     hpFill:SetShown(boss.hp > 0)
     hpText:SetText(("%s / %s"):format(Format.Short(math.ceil(boss.hp)), Format.Short(math.ceil(boss.maxHp))))
 
-    statsText:SetText("Kills " .. Format.Short(state.kills))
 
     for _, row in ipairs(rows) do
         local id = row.upgrade.id

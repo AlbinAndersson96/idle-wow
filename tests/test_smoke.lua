@@ -242,3 +242,11 @@ test("xp_shown_in_window", function()
     end
     truthy(found, "window shows '12,480 XP'")
 end)
+
+test("no_kills_text_under_hp_bar", function()
+    setupCore({ kills = 5 })
+    SlashCmdList.IDLEWOW("")
+    for _, w in ipairs(Stub.allWidgets) do
+        if type(w._text) == "string" then truthy(not w._text:find("^Kills"), "found: " .. w._text) end
+    end
+end)
