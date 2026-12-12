@@ -367,3 +367,22 @@ test("new_marker_not_dimmed_on_unaffordable_row", function()
     truthy(raider.name._alpha ~= 0.5, "name with New! stays bright")
     eq(raider.icon._alpha, 0.5)
 end)
+
+test("reset_button_confirms_then_wipes", function()
+    local ns = setupCore({ owned = { gear = 20, raider = 5 }, gold = 999, xp = 999 }); SlashCmdList.IDLEWOW("")
+    local db = IdleWoWDB
+    local btn = findAll(function(w) return w.isResetButton end)[1]
+    truthy(btn, "reset button exists")
+    Stub.fire(btn, "OnClick", "LeftButton")
+    eq(Stub.popups[#Stub.popups], "IDLEWOW_RESET"); eq(IdleWoWDB.gold, 999) -- nothing yet
+    StaticPopupDialogs.IDLEWOW_RESET.OnAccept()
+    truthy(IdleWoWDB == db, "same table")
+    eq(IdleWoWDB.gold, 0); eq(next(IdleWoWDB.owned), nil)
+    eq(rowFor("raider"):IsShown(), false)
+end)
+
+test("slash_reset_asks_for_confirmation", function()
+    setupCore({ gold = 50 })
+    SlashCmdList.IDLEWOW("reset")
+    eq(Stub.popups[#Stub.popups], "IDLEWOW_RESET"); eq(IdleWoWDB.gold, 50)
+end)

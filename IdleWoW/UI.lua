@@ -192,6 +192,14 @@ local function createWindow()
     local title = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     title:SetPoint("TOP", 0, -5)
     title:SetText("IdleWoW")
+
+    -- Reset progress (asks for confirmation first; see Core).
+    local reset = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+    reset.isResetButton = true
+    reset:SetSize(56, 18)
+    reset:SetPoint("TOPRIGHT", win, "TOPRIGHT", -28, -3)
+    reset:SetText("Reset")
+    reset:SetScript("OnClick", function() handlers.onResetRequest() end)
 end
 
 local function createLeftColumn()
@@ -621,6 +629,14 @@ function UI.Tune(field, value)
     tuned[field] = value
     applyFraming()
     return currentBoss().name, framing()
+end
+
+-- After a progress reset: collapse everything, drop the away message, show the new boss.
+function UI.AfterReset()
+    for id in pairs(expanded) do expanded[id] = nil end
+    awayText:Hide()
+    if UI.IsShown() then loadModel() end
+    UI.Refresh()
 end
 
 function UI.ShowAway(report)

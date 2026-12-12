@@ -121,3 +121,15 @@ test("load_repairs_seen", function()
     eq(s.seen.gear, true); eq(s.seen.raider, nil)
     eq(S.Load({ seen = 5 }, first).seen.gear, true)
 end)
+
+test("reset_wipes_progress_in_place_keeps_window", function()
+    local db = { gold = 999, xp = 5000, kills = 40, owned = { gear = 20, raider = 12 },
+                 enhancements = { crusader = true }, seen = { gear = true, raider = true },
+                 lastSeen = 123, away = { seconds = 1, kills = 0, gold = 0 },
+                 window = { "CENTER", "CENTER", 10, 20 } }
+    local s = S.Reset(db, first)
+    truthy(s == db, "same table (live state reference stays valid)")
+    eq(s.gold, 0); eq(s.xp, 0); eq(s.kills, 0); eq(next(s.owned), nil); eq(next(s.enhancements), nil)
+    eq(s.seen.gear, true); eq(s.seen.raider, nil); eq(s.lastSeen, nil); eq(s.away, nil)
+    eq(s.boss.maxHp, 60); eq(s.window[3], 10)
+end)

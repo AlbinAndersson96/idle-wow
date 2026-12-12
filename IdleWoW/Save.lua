@@ -79,6 +79,15 @@ function Save.Load(db, rng)
     return db
 end
 
+-- Wipes all progress in place (the table stays the same, so live references remain valid)
+-- and keeps only the window position. Returns the fresh state.
+function Save.Reset(db, rng)
+    local window = db.window
+    for k in pairs(db) do db[k] = nil end
+    db.window = window
+    return Save.Load(db, rng)
+end
+
 -- Credits Raider progress for the time since the last logout (capped). Returns the report
 -- { seconds, kills, gold } and stores it in state.away, or nil if there's nothing to credit.
 function Save.OfflineCredit(state, now, rng)

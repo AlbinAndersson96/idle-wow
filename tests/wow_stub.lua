@@ -95,6 +95,10 @@ function Stub.install()
     _G.UIParent = widget("Frame", "UIParent")
     _G.GameTooltip = widget("GameTooltip", "GameTooltip")
     _G.GameFontNormalHuge = widget("Font", "GameFontNormalHuge")
+    _G.StaticPopupDialogs = {}
+    Stub.popups = {}
+    _G.StaticPopup_Show = function(name) Stub.popups[#Stub.popups + 1] = name end
+    _G.YES, _G.NO = "Yes", "No"
     _G.UISpecialFrames = {}
     _G.SlashCmdList = {}
     _G.GetCursorPosition = function() return Stub.cursor[1], Stub.cursor[2] end

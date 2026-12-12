@@ -27,6 +27,9 @@ local handlers = {
             UI.Refresh()
         end
     end,
+    onResetRequest = function()
+        StaticPopup_Show("IDLEWOW_RESET")
+    end,
     onSeen = function(id)
         Game.MarkSeen(state, id)
         UI.Refresh()
@@ -42,6 +45,22 @@ local function reportAway(report)
     print(PREFIX .. ("While you were away (%dh %dm): %s kills, %s gold."):format(
         h, m, Format.Short(report.kills), Format.Short(report.gold)))
 end
+
+StaticPopupDialogs["IDLEWOW_RESET"] = {
+    text = "Reset all IdleWoW progress?\nGold, XP, upgrades and Enhancements will be lost.",
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function()
+        if not state then return end
+        Save.Reset(state)
+        UI.AfterReset()
+        print(PREFIX .. "progress reset.")
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
 
 local core = CreateFrame("Frame")
 core:RegisterEvent("ADDON_LOADED")
@@ -85,6 +104,10 @@ SLASH_IDLEWOW1 = "/idlewow"
 SLASH_IDLEWOW2 = "/iw"
 SlashCmdList.IDLEWOW = function(msg)
     msg = (msg or ""):lower()
+    if msg:match("^%s*reset%s*$") then
+        StaticPopup_Show("IDLEWOW_RESET")
+        return
+    end
     if msg:match("^%s*tune") then
         local field, value = msg:match("^%s*tune%s+(%S+)%s+(%S+)")
         value = tonumber(value)
