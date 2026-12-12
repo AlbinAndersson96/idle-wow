@@ -35,7 +35,7 @@ local RALLY_SIZE, RALLY_FADE_IN, RALLY_FADE_OUT = 48, 0.3, 1.0
 
 -- Timers driven by UI.Update
 local shakeLeft, hitAnimLeft, fadeLeft, modelCheckLeft = 0, 0, 0, 0
-local raiderPending, raiderTimer = 0, 0
+local raiderPending, squirePending, raiderTimer = 0, 0, 0
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -60,6 +60,8 @@ local CURRENT_STATS = {
     multiplier = function() return multiplierText(ns.Game.Multiplier(state)) end,
     clickDamage = function() return amountText(ns.Game.ClickDamage(state)) end,
     raiderDps = function() return amountText(ns.Game.RaiderDps(state)) .. "/s" end,
+    squireDps = function() return amountText(ns.Game.SquireDps(state)) .. "/s" end,
+    killBonus = function() return ("%d%%"):format(math.floor(ns.Game.KillBonusFraction(state) * 100 + 0.5)) end,
 }
 
 local function currentStatText(upgrade)
@@ -84,7 +86,8 @@ end
 ---------------------------------------------------------------------------
 local floaters, freeFloaters = {}, {}
 
-local function spawnFloater(text, x, y, big, crit)
+-- color (optional, {r, g, b}) replaces the grey of a small floater.
+local function spawnFloater(text, x, y, big, crit, color)
     local fs = tremove(freeFloaters)
     if not fs then fs = overlay:CreateFontString(nil, "OVERLAY") end
     fs:SetFontObject(big and "GameFontNormalHuge" or "GameFontHighlight")
@@ -92,6 +95,8 @@ local function spawnFloater(text, x, y, big, crit)
         fs:SetTextColor(1, 0.5, 0.1)
     elseif big then
         fs:SetTextColor(1, 0.82, 0)
+    elseif color then
+        fs:SetTextColor(color[1], color[2], color[3])
     else
         fs:SetTextColor(0.85, 0.85, 0.85)
     end
@@ -587,7 +592,7 @@ function UI.Create(gameState, gameHandlers)
     createLeftColumn()
     createRightColumn()
     win:SetScript("OnShow", function()
-        raiderPending, raiderTimer = 0, 0
+        raiderPending, squirePending, raiderTimer = 0, 0, 0
         loadModel()
         UI.Refresh()
     end)
@@ -710,6 +715,11 @@ function UI.AddRaiderDamage(amount)
     raiderPending = raiderPending + amount
 end
 
+-- Squire damage works the same way, in its own color.
+function UI.AddSquireDamage(amount)
+    squirePending = squirePending + amount
+end
+
 -- A new boss appeared.
 function UI.ShowSpawn()
     if UI.IsShown() then
@@ -813,6 +823,11 @@ function UI.Update(dt)
         if raiderPending > 0 then
             spawnFloater(Format.Short(raiderPending), math.random(-90, 90), math.random(30, 80), false)
             raiderPending = 0
+        end
+        if squirePending > 0 then
+            spawnFloater(Format.Short(squirePending), math.random(-90, 90), math.random(30, 80), false, false,
+                ns.Config.squireFloaterColor)
+            squirePending = 0
         end
     end
 end

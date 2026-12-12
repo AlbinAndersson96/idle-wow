@@ -114,7 +114,8 @@ core:SetScript("OnUpdate", function(_, dt)
     if not state then return end
     local r = Game.Advance(state, dt)
     Game.TickRally(state, dt)
-    UI.AddRaiderDamage(r.dealt)
+    UI.AddRaiderDamage(r.dealt - r.squireDealt)
+    UI.AddSquireDamage(r.squireDealt)
     if r.kills > 0 and state.respawn > 0 then UI.ShowDeath() end
     if r.spawned then UI.ShowSpawn() end
 

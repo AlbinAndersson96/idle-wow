@@ -489,3 +489,43 @@ test("reset_popup_mentions_levels", function()
     setupCore({})
     truthy(StaticPopupDialogs.IDLEWOW_RESET.text:find("levels"), "reset text warns about levels")
 end)
+
+-- More upgrades -------------------------------------------------------------------
+
+local function textMatching(pattern)
+    for _, w in ipairs(Stub.allWidgets) do
+        if type(w._text) == "string" and w._text:find(pattern) then return w end
+    end
+end
+
+test("squire_floater_is_blue_and_separate", function()
+    local ns = setupCore({}); SlashCmdList.IDLEWOW("")
+    ns.UI.AddRaiderDamage(7); ns.UI.AddSquireDamage(5)
+    for _ = 1, 70 do ns.UI.Update(1 / 60) end
+    local sq = findAll(function(w) return w._text == "5" end)[1]
+    local rd = findAll(function(w) return w._text == "7" end)[1]
+    truthy(sq and rd, "two floaters")
+    eq(sq._color[1], 0.4); eq(sq._color[2], 0.75); eq(sq._color[3], 1)
+    eq(rd._color[1], 0.85)
+end)
+
+test("core_routes_squire_damage", function()
+    local ns, core = setupCore({ owned = { squire = 2 } }) -- 1 dps, all of it Squire
+    SlashCmdList.IDLEWOW("")
+    for _ = 1, 70 do Stub.fire(core, "OnUpdate", 1 / 60) end
+    local blue = findAll(function(w) return w._shown and w._color and w._color[1] == 0.4 end)
+    local grey = findAll(function(w) return w._shown and w._color and w._color[1] == 0.85 end)
+    eq(#blue, 1); eq(#grey, 0)
+end)
+
+test("squire_row_shows_dps", function()
+    setupCore({ owned = { squire = 4, gear = 2 } }) -- 2 clicks/s * 3 = 6
+    SlashCmdList.IDLEWOW("")
+    truthy(textMatching("^Squire.*now 6/s"), "Squire row shows 'now 6/s'")
+end)
+
+test("loot_council_row_shows_percent", function()
+    setupCore({ owned = { lootcouncil = 3 } })
+    SlashCmdList.IDLEWOW("")
+    truthy(textMatching("^Loot Council.*now 40%%"), "Loot Council row shows 'now 40%'")
+end)
