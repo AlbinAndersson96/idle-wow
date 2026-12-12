@@ -281,3 +281,38 @@ test("upgrade_new_until_seen", function()
     G.MarkSeen(s, "raider")
     eq(G.IsUpgradeNew(s, "raider"), false)
 end)
+
+-- Rallying Cry ----------------------------------------------------------------------
+
+test("rally_doubles_click_gold_and_xp_not_damage", function()
+    local s = H.newState(ns); G.ActivateRally(s)
+    eq(G.GoldMultiplier(s), 2)
+    local d = G.Click(s)
+    eq(d, 1); eq(s.boss.hp, 59); eq(s.gold, 2); eq(s.xp, 2)
+end)
+
+test("rally_doubles_kill_bonus", function()
+    local s = H.newState(ns); s.boss.hp = 1; G.ActivateRally(s)
+    G.Click(s)
+    eq(s.gold, (1 + 15) * 2)
+end)
+
+test("rally_doubles_raider_gold", function()
+    local s = H.newState(ns, { owned = { raider = 10 } }); s.boss.hp, s.boss.maxHp = 1000, 1000
+    G.ActivateRally(s)
+    G.Advance(s, 1, first)
+    eq(s.gold, 20); eq(s.boss.hp, 990)
+end)
+
+test("rally_expires", function()
+    local s = H.newState(ns); G.ActivateRally(s)
+    G.TickRally(s, 9.5); eq(G.GoldMultiplier(s), 2)
+    G.TickRally(s, 0.6); eq(G.GoldMultiplier(s), 1); eq(s.rally, nil)
+    G.TickRally(s, 1) -- no error when inactive
+end)
+
+test("rally_refresh_does_not_stack", function()
+    local s = H.newState(ns); G.ActivateRally(s); G.TickRally(s, 4)
+    G.ActivateRally(s)
+    eq(s.rally, 10); eq(G.GoldMultiplier(s), 2)
+end)

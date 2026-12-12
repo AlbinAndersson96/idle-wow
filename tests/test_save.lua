@@ -133,3 +133,7 @@ test("reset_wipes_progress_in_place_keeps_window", function()
     eq(s.seen.gear, true); eq(s.seen.raider, nil); eq(s.lastSeen, nil); eq(s.away, nil)
     eq(s.boss.maxHp, 60); eq(s.window[3], 10)
 end)
+
+test("load_clears_rally", function()
+    eq(S.Load({ rally = 7 }, first).rally, nil)
+end)

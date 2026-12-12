@@ -37,6 +37,7 @@ end
 function Save.Load(db, rng)
     if type(db) ~= "table" then db = {} end
     db.version = Save.VERSION
+    db.rally = nil -- the Rallying Cry bonus never survives a reload or logout
     if not isAmount(db.gold) then db.gold = 0 end
     if not isCount(db.kills) then db.kills = 0 end
     if not isAmount(db.respawn) then db.respawn = 0 end

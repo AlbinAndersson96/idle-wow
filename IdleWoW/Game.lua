@@ -191,8 +191,25 @@ function Game.SpawnBoss(state, rng)
     state.respawn = 0
 end
 
+-- Rallying Cry: while state.rally (seconds left) is running, all gold income is multiplied.
+function Game.GoldMultiplier(state)
+    return (state.rally and state.rally > 0) and ns.Config.rallyGoldMultiplier or 1
+end
+
+-- Starts the bonus, or restarts it at full length if it's already running (no stacking).
+function Game.ActivateRally(state)
+    state.rally = ns.Config.rallyDuration
+end
+
+function Game.TickRally(state, dt)
+    if not state.rally then return end
+    state.rally = state.rally - dt
+    if state.rally <= 0 then state.rally = nil end
+end
+
 -- Everything earned goes to both gold (spendable) and XP (lifetime total, never spent).
 local function earn(state, amount)
+    amount = amount * Game.GoldMultiplier(state)
     state.gold = state.gold + amount
     state.xp = state.xp + amount
 end

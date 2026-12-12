@@ -114,3 +114,9 @@ test("upgrade_unlocks_reference_real_upgrades", function()
     local bad = { id = "x", unlock = { id = "geer", count = 10 } }
     truthy(not ids[bad.unlock.id], "typo detected")
 end)
+
+test("config_rally_values", function()
+    local c = ns.Config
+    eq(c.rallyMinInterval, 30); eq(c.rallyMaxInterval, 90); eq(c.rallyIconSeconds, 5)
+    eq(c.rallyDuration, 10); eq(c.rallyGoldMultiplier, 2); eq(c.rallyIcon, 134153)
+end)
