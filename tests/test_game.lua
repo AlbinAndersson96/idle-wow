@@ -200,3 +200,55 @@ test("enhancement_with_unknown_parent_ignored", function()
     table.remove(ns.Enhancements)
     truthy(ok, tostring(d)); eq(d, 2)
 end)
+
+-- Enhancements: visibility, buying, crits -----------------------------------------
+
+local function never() error("roll must not be called") end
+
+test("enhancement_visible_at_requirement", function()
+    local s = H.newState(ns, { owned = { gear = 9 } })
+    eq(G.IsEnhancementVisible(s, "crusader"), false)
+    s.owned.gear = 10
+    eq(G.IsEnhancementVisible(s, "crusader"), true); eq(#G.VisibleEnhancements(s, "gear"), 1)
+    eq(#G.VisibleEnhancements(s, "raider"), 0)
+end)
+
+test("buy_enhancement", function()
+    local s = H.newState(ns, { owned = { gear = 10 }, gold = 3000, xp = 3000 })
+    eq(G.BuyEnhancement(s, "crusader"), true)
+    eq(s.gold, 500); eq(s.xp, 3000); eq(s.enhancements.crusader, true)
+    eq(G.IsEnhancementVisible(s, "crusader"), false)
+end)
+
+test("buy_enhancement_refusals", function()
+    local hidden = H.newState(ns, { owned = { gear = 9 }, gold = 9999 })
+    eq(G.BuyEnhancement(hidden, "crusader"), false); eq(hidden.gold, 9999)
+    local poor = H.newState(ns, { owned = { gear = 10 }, gold = 2499 })
+    eq(G.BuyEnhancement(poor, "crusader"), false); eq(poor.gold, 2499)
+    local twice = H.newState(ns, { owned = { gear = 10 }, gold = 9999, enhancements = { crusader = true } })
+    eq(G.BuyEnhancement(twice, "crusader"), false); eq(twice.gold, 9999)
+    eq(G.BuyEnhancement(twice, "nope"), false)
+end)
+
+test("click_without_crit_never_rolls", function()
+    local s = H.newState(ns)
+    local d, k, c = G.Click(s, never); eq(d, 1); eq(c, false)
+end)
+
+test("click_crit", function()
+    local s = H.newState(ns, { owned = { gear = 10 }, enhancements = { crusader = true } })
+    s.boss.hp, s.boss.maxHp = 1000, 1000
+    local d, k, c = G.Click(s, function() return 0.05 end); eq(d, 110); eq(c, true)
+    d, k, c = G.Click(s, function() return 0.5 end); eq(d, 11); eq(c, false)
+end)
+
+test("click_during_respawn_returns_no_crit", function()
+    local s = H.newState(ns, { respawn = 0.5, enhancements = { crusader = true } }); s.boss.hp = 0
+    local d, k, c = G.Click(s, never); eq(d, 0); eq(k, false); eq(c, false)
+end)
+
+test("raiders_never_crit", function()
+    local s = H.newState(ns, { owned = { raider = 10 }, enhancements = { crusader = true } })
+    s.boss.hp, s.boss.maxHp = 1000, 1000
+    local r = G.Advance(s, 1, function() return 1 end); eq(r.dealt, 10)
+end)

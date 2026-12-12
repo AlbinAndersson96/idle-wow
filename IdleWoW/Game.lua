@@ -49,6 +49,30 @@ local function sumBoughtEffect(state, key)
     return total
 end
 
+-- Unlocked (owns enough of the parent) and not bought yet. Locked ones are never shown.
+function Game.IsEnhancementVisible(state, id)
+    local e = Game.EnhancementById(id)
+    if not e or Game.HasEnhancement(state, id) then return false end
+    return (state.owned[e.parent] or 0) >= e.requires
+end
+
+function Game.VisibleEnhancements(state, parentId)
+    local out = {}
+    for _, e in ipairs(enhancements()) do
+        if e.parent == parentId and Game.IsEnhancementVisible(state, e.id) then out[#out + 1] = e end
+    end
+    return out
+end
+
+-- One-time purchase. Spends gold only; XP is lifetime earnings and never changes here.
+function Game.BuyEnhancement(state, id)
+    local e = Game.EnhancementById(id)
+    if not e or not Game.IsEnhancementVisible(state, id) or state.gold < e.cost then return false end
+    state.gold = state.gold - e.cost
+    state.enhancements[id] = true
+    return true
+end
+
 function Game.CritChance(state)
     return math.min(1, sumBoughtEffect(state, "critChance"))
 end
@@ -173,10 +197,20 @@ local function bossAlive(state)
     return state.respawn <= 0 and state.boss.hp > 0
 end
 
--- A click. Does nothing while the boss is dying (respawn pause).
-function Game.Click(state)
-    if not bossAlive(state) then return 0, false end
-    return dealDamage(state, Game.ClickDamage(state))
+-- A click. Does nothing while the boss is dying (respawn pause). Returns dealt, killed, crit.
+-- roll() returns a number in [0, 1) and is only consulted when a crit is possible.
+function Game.Click(state, roll)
+    if not bossAlive(state) then return 0, false, false end
+    local amount, crit = Game.ClickDamage(state), false
+    local chance, critDamage = Game.CritChance(state), Game.CritDamage(state)
+    if chance > 0 and critDamage > 0 then
+        roll = roll or math.random
+        if roll() < chance then
+            amount, crit = amount * critDamage, true
+        end
+    end
+    local dealt, killed = dealDamage(state, amount)
+    return dealt, killed, crit
 end
 
 -- Runs `seconds` of game time: Raider damage, kills and respawn pauses, any number of
