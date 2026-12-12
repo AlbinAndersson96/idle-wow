@@ -8,6 +8,8 @@
 --   "multiplier"   the current all-damage multiplier, e.g. "Buff (now x1.33)"
 --   "clickDamage"  the current damage per click, e.g. "Gear (now 24)"
 --   "raiderDps"    the current Raider damage per second, e.g. "Raider (now 36/s)"
+-- unlock (optional) = { id = "<upgrade id>", count = N }: hidden until you own N of that
+--   upgrade (or own one of this upgrade). Without it the upgrade is always visible.
 -- cost = baseCost * growth ^ owned
 local ADDON, ns = ...
 
@@ -25,6 +27,7 @@ ns.Upgrades = {
     {
         id = "raider",
         name = "Raider",
+        unlock = { id = "gear", count = 10 },
         icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
         baseCost = 50,
         growth = 1.15,
@@ -35,6 +38,7 @@ ns.Upgrades = {
     {
         id = "buff",
         name = "Buff",
+        unlock = { id = "raider", count = 10 },
         icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofKings",
         baseCost = 500,
         growth = 1.5,

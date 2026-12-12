@@ -54,6 +54,18 @@ function Save.Load(db, rng)
         if bought ~= true then db.enhancements[id] = nil end
     end
 
+    -- Upgrades the player has noticed ("New!" cleared). Saves from before this existed (and
+    -- new games) count everything currently visible as seen.
+    if type(db.seen) ~= "table" then
+        db.seen = {}
+        for _, u in ipairs(ns.Upgrades) do
+            if ns.Game.IsUpgradeVisible(db, u.id) then db.seen[u.id] = true end
+        end
+    end
+    for id, v in pairs(db.seen) do
+        if v ~= true then db.seen[id] = nil end
+    end
+
     -- XP is lifetime gold. Saves from before XP existed get gold + everything spent.
     if not isAmount(db.xp) then
         local migrated = db.gold + ns.Game.TotalSpent(db)

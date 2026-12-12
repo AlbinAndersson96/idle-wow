@@ -252,3 +252,32 @@ test("raiders_never_crit", function()
     s.boss.hp, s.boss.maxHp = 1000, 1000
     local r = G.Advance(s, 1, function() return 1 end); eq(r.dealt, 10)
 end)
+
+-- Hidden upgrades and "New!" ------------------------------------------------------
+
+test("upgrade_visibility_threshold", function()
+    local s = H.newState(ns, { owned = { gear = 9 } })
+    eq(G.IsUpgradeVisible(s, "gear"), true); eq(G.IsUpgradeVisible(s, "raider"), false)
+    s.owned.gear = 10
+    eq(G.IsUpgradeVisible(s, "raider"), true); eq(G.IsUpgradeVisible(s, "buff"), false)
+    s.owned.raider = 10
+    eq(G.IsUpgradeVisible(s, "buff"), true)
+    eq(G.IsUpgradeVisible(s, "nope"), false)
+end)
+
+test("owned_upgrade_always_visible", function()
+    local s = H.newState(ns, { owned = { gear = 0, buff = 1 } })
+    eq(G.IsUpgradeVisible(s, "buff"), true)
+end)
+
+test("buy_hidden_upgrade_refused", function()
+    local s = H.newState(ns, { owned = { gear = 9 }, gold = 1000 })
+    eq(G.CanAfford(s, "raider"), false); eq(G.Buy(s, "raider"), false); eq(s.gold, 1000)
+end)
+
+test("upgrade_new_until_seen", function()
+    local s = H.newState(ns, { owned = { gear = 10 } })
+    eq(G.IsUpgradeNew(s, "gear"), false); eq(G.IsUpgradeNew(s, "raider"), true); eq(G.IsUpgradeNew(s, "buff"), false)
+    G.MarkSeen(s, "raider")
+    eq(G.IsUpgradeNew(s, "raider"), false)
+end)

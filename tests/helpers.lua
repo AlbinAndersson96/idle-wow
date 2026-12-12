@@ -28,6 +28,7 @@ function H.newState(ns, overrides)
         kills = 0,
         owned = {},
         enhancements = {},
+        seen = { gear = true },
         boss = { index = 1, hp = hp, maxHp = hp },
         respawn = 0,
     }

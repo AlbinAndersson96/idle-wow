@@ -121,6 +121,25 @@ function Game.UpgradeById(id)
     end
 end
 
+-- Hidden until its unlock condition is met; always visible once owned (so old saves never
+-- hide what the player has). Owned counts never drop, so it never disappears again.
+function Game.IsUpgradeVisible(state, id)
+    local u = Game.UpgradeById(id)
+    if not u then return false end
+    if owned(state, id) > 0 or not u.unlock then return true end
+    return owned(state, u.unlock.id) >= u.unlock.count
+end
+
+-- Visible but not yet hovered or bought: shows the "New!" marker.
+function Game.IsUpgradeNew(state, id)
+    return Game.IsUpgradeVisible(state, id) and not (state.seen and state.seen[id])
+end
+
+function Game.MarkSeen(state, id)
+    state.seen = state.seen or {}
+    state.seen[id] = true
+end
+
 function Game.UpgradeCost(state, id)
     local u = Game.UpgradeById(id)
     if not u then return math.huge end
@@ -128,7 +147,7 @@ function Game.UpgradeCost(state, id)
 end
 
 function Game.CanAfford(state, id)
-    return Game.UpgradeById(id) ~= nil and state.gold >= Game.UpgradeCost(state, id)
+    return Game.IsUpgradeVisible(state, id) and state.gold >= Game.UpgradeCost(state, id)
 end
 
 -- Gold ever paid for upgrades: the sum of baseCost * growth^n for n = 0 .. owned-1.
