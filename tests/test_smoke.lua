@@ -451,6 +451,8 @@ test("level_up_button_hidden_below_threshold", function()
     setupCore({ xp = 3.2e6 }); SlashCmdList.IDLEWOW("")
     truthy(levelUpButton(), "button exists"); eq(levelUpButton():IsShown(), false)
     truthy(hasText("3.20M / 10.00M XP"), "XP line shows progress toward 10M")
+    local levelLine = findAll(function(w) return w.isLevelText end)[1]
+    truthy(levelLine, "level line exists"); eq(levelLine:IsShown(), false)
 end)
 
 test("level_up_button_confirms_then_levels", function()
@@ -464,7 +466,8 @@ test("level_up_button_confirms_then_levels", function()
     StaticPopupDialogs.IDLEWOW_LEVELUP.OnAccept()
     eq(IdleWoWDB.level, 1); eq(IdleWoWDB.gold, 0); eq(next(IdleWoWDB.owned), nil)
     eq(btn:IsShown(), false)
-    truthy(hasText("0 XP · Level 1 (+4%)"), "XP line shows level and bonus")
+    truthy(hasText("0 XP"), "XP line on its own")
+    truthy(hasText("Level 1 (+4%)"), "level line under the XP line")
     truthy(Stub.printed[#Stub.printed]:find("Level 1!"), "prints the new level")
 end)
 

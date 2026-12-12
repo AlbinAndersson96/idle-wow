@@ -22,9 +22,10 @@ local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
 
 local state, handlers
 local win, holder, overlay, model, fallbackIcon
-local goldText, rateText, xpText, nameText, hpFill, hpText, awayText
+local goldText, rateText, xpText, levelText, nameText, hpFill, hpText, awayText
 local rallyIcon, rallyGlow, rallyText
 local levelUpButton
+local xpLinePlaced -- whether the XP line is currently anchored above the level line
 local rows = {}
 
 -- Rallying Cry pop-up: seconds until the next one (nil = not scheduled yet), seconds the
@@ -235,9 +236,17 @@ local function createLeftColumn()
     rateText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     rateText:SetPoint("BOTTOMLEFT", goldText, "BOTTOMRIGHT", 8, 2)
 
+    -- XP line, right-aligned just above the stage. Once the player has a level, the level
+    -- line takes that spot and the XP line moves up above it (see placeXpLines).
+    levelText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    levelText.isLevelText = true
+    levelText:SetPoint("BOTTOMRIGHT", win, "TOPLEFT", LEFT_X + STAGE_W, TOP_Y + 4)
+    levelText:SetTextColor(0.6, 0.8, 1)
+    levelText:Hide()
+
     xpText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    xpText:SetPoint("BOTTOMRIGHT", win, "TOPLEFT", LEFT_X + STAGE_W, TOP_Y + 4)
     xpText:SetTextColor(0.6, 0.8, 1)
+    xpLinePlaced = nil
 
     holder = CreateFrame("Frame", nil, win)
     holder:SetSize(STAGE_W, STAGE_H)
@@ -592,18 +601,31 @@ function UI.IsShown()
     return win ~= nil and win:IsShown()
 end
 
--- "3.20M / 10.00M XP" before the first Level Up is possible; then "47.10M XP", plus
--- " · Level 2 (+7%)" once the player has leveled up.
+-- "3.20M / 10.00M XP" before the first Level Up is possible; otherwise "47.10M XP".
 local function xpLineText()
-    local level = state.level or 0
-    if level == 0 and not ns.Game.CanLevelUp(state) then
+    if (state.level or 0) == 0 and not ns.Game.CanLevelUp(state) then
         return ("%s / %s XP"):format(Format.Short(state.xp), Format.Short(ns.Config.levelUpXp))
     end
-    local text = Format.Short(state.xp) .. " XP"
-    if level > 0 then
-        text = text .. (" · Level %d (+%s)"):format(level, Format.Percent(ns.Game.LevelBonus(state)))
+    return Format.Short(state.xp) .. " XP"
+end
+
+-- "Level 2 (+7%)" on its own line under the XP line (so neither runs into the gold text);
+-- hidden at level 0. Re-anchors the XP line only when that changes.
+local function placeXpLines()
+    local level = state.level or 0
+    local hasLevel = level > 0
+    if hasLevel then
+        levelText:SetText(("Level %d (+%s)"):format(level, Format.Percent(ns.Game.LevelBonus(state))))
     end
-    return text
+    if xpLinePlaced == hasLevel then return end
+    xpLinePlaced = hasLevel
+    levelText:SetShown(hasLevel)
+    xpText:ClearAllPoints()
+    if hasLevel then
+        xpText:SetPoint("BOTTOMRIGHT", levelText, "TOPRIGHT", 0, 2)
+    else
+        xpText:SetPoint("BOTTOMRIGHT", win, "TOPLEFT", LEFT_X + STAGE_W, TOP_Y + 4)
+    end
 end
 
 function UI.Refresh()
@@ -617,6 +639,7 @@ function UI.Refresh()
         rallyText:Hide()
     end
     xpText:SetText(xpLineText())
+    placeXpLines()
     if Game.CanLevelUp(state) then
         levelUpButton:SetText("Level Up +" .. Format.Percent(Game.LevelUpGain(state)))
         levelUpButton:Show()
