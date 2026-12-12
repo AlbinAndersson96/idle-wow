@@ -18,6 +18,7 @@ local function widget(kind, name, parent)
         SetAnimation = function(self, id) self._anim = id end,
         SetTexture = function(self, path) self._texture = path end,
         SetText = function(self, text) self._text = text end,
+        SetTextColor = function(self, r, g, b) self._color = { r, g, b } end,
         SetPosition = function(self, x, y, z) self._pos = { x, y, z } end,
         SetCamDistanceScale = function(self, v) self._zoom = v end,
         SetFacing = function(self, v) self._facing = v end,

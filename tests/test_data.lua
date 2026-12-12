@@ -1,6 +1,10 @@
 local H = dofile("tests/helpers.lua")
 local ns = H.loadAddon(H.PURE)
 
+local function upgradeById(id)
+    for _, u in ipairs(ns.Upgrades) do if u.id == id then return u end end
+end
+
 test("upgrades_have_required_fields_and_unique_ids", function()
     local seen = {}
     for _, u in ipairs(ns.Upgrades) do
@@ -9,7 +13,7 @@ test("upgrades_have_required_fields_and_unique_ids", function()
         truthy(u.name and u.icon and u.description, u.id .. " text fields")
         truthy(u.baseCost > 0 and u.growth > 1 and type(u.effects) == "table", u.id .. " numbers")
     end
-    eq(#ns.Upgrades, 3)
+    eq(#ns.Upgrades, 10)
 end)
 
 test("spec_upgrade_values", function()
@@ -34,6 +38,7 @@ test("config_spec_values", function()
     eq(c.baseClickDamage, 1); eq(c.killBonusFraction, 0.25); eq(c.bossBaseHp, 60); eq(c.bossHpExponent, 1.5)
     eq(c.respawnSeconds, 1.2); eq(c.offlineCapSeconds, 8 * 3600); eq(c.maxKillsPerAdvance, 100000)
     eq(c.raiderFloaterInterval, 1.0)
+    eq(c.squireFloaterColor[1], 0.4); eq(c.squireFloaterColor[2], 0.75); eq(c.squireFloaterColor[3], 1)
     eq(c.defaultFacing, 20)
 end)
 
@@ -119,4 +124,39 @@ test("config_rally_values", function()
     local c = ns.Config
     eq(c.rallyMinInterval, 30); eq(c.rallyMaxInterval, 90); eq(c.rallyIconSeconds, 5)
     eq(c.rallyDuration, 10); eq(c.rallyGoldMultiplier, 2); eq(c.rallyIcon, 134153)
+end)
+
+test("tier_upgrade_values", function()
+    local function check(id, key, val, unlockId, count, cost, growth, stat)
+        local u = upgradeById(id)
+        truthy(u, id .. " exists")
+        eq(u.effects[key], val); eq(u.unlock.id, unlockId); eq(u.unlock.count, count)
+        eq(u.baseCost, cost); eq(u.growth, growth); eq(u.currentStat, stat)
+    end
+    check("tierset",   "clickFlat",     25,   "buff",      10, 20000,    1.15, "clickDamage")
+    check("raidgroup", "raiderDps",     40,   "tierset",   10, 100000,   1.15, "raiderDps")
+    check("worldbuff", "allDamageMult", 1.25, "raidgroup", 10, 1000000,  1.5,  "multiplier")
+    check("legendary", "clickFlat",     500,  "worldbuff", 5,  5000000,  1.15, "clickDamage")
+    check("guild",     "raiderDps",     1000, "legendary", 10, 25000000, 1.15, "raiderDps")
+end)
+
+test("squire_values", function()
+    local u = upgradeById("squire")
+    truthy(u and ns.Upgrades[4] == u, "squire is 4th")
+    eq(u.effects.squireClicks, 0.5); eq(u.unlock.id, "gear"); eq(u.unlock.count, 25)
+    eq(u.baseCost, 1000); eq(u.growth, 1.15); eq(u.currentStat, "squireDps")
+end)
+
+test("loot_council_values", function()
+    local u = upgradeById("lootcouncil")
+    truthy(u and ns.Upgrades[5] == u, "lootcouncil is 5th")
+    eq(u.effects.killBonus, 0.05); eq(u.unlock.id, "raider"); eq(u.unlock.count, 25)
+    eq(u.baseCost, 5000); eq(u.growth, 1.2); eq(u.currentStat, "killBonus")
+end)
+
+test("upgrade_display_order", function()
+    local ids = {}
+    for _, u in ipairs(ns.Upgrades) do ids[#ids + 1] = u.id end
+    eq(table.concat(ids, ","),
+        "gear,raider,buff,squire,lootcouncil,tierset,raidgroup,worldbuff,legendary,guild")
 end)

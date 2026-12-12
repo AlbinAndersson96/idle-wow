@@ -347,3 +347,88 @@ test("level_bonus_stacks_with_rally", function()
     near(G.GoldMultiplier(s), 2 * 1.07)
     eq(G.LevelBonus(H.newState(ns)), 0)
 end)
+
+-- More upgrades -------------------------------------------------------------------
+
+test("tier_upgrades_stack_with_base_ones", function()
+    local s = H.newState(ns, { owned = { gear = 1, tierset = 1, raider = 1, raidgroup = 1, worldbuff = 1 } })
+    near(G.ClickDamage(s), (1 + 1 + 25) * 1.25); near(G.RaiderDps(s), 41 * 1.25)
+end)
+
+test("squire_dps_scales_with_click_damage", function()
+    local s = H.newState(ns, { owned = { squire = 4, gear = 2, buff = 1 } })
+    near(G.SquireDps(s), 2 * 3 * 1.1) -- 4 * 0.5 clicks/s * click damage
+end)
+
+test("squire_dps_averages_crits", function()
+    local s = H.newState(ns, { owned = { squire = 2 }, enhancements = { crusader = true } })
+    near(G.SquireDps(s), 1 * 1 * (1 + 0.10 * 9))
+end)
+
+test("squire_without_crit_damage_uses_factor_one", function()
+    local saved = ns.Enhancements[1].effects.critDamage
+    ns.Enhancements[1].effects.critDamage = nil -- chance > 0, damage 0
+    local s = H.newState(ns, { owned = { squire = 2 }, enhancements = { crusader = true } })
+    local ok, v = pcall(G.SquireDps, s)
+    ns.Enhancements[1].effects.critDamage = saved
+    truthy(ok, tostring(v)); near(v, 1)
+end)
+
+test("squire_ignores_gold_multiplier", function()
+    local s = H.newState(ns, { owned = { squire = 2 }, rally = 5, levelBonus = 0.5 })
+    near(G.SquireDps(s), 1)
+end)
+
+test("advance_with_only_squires_kills", function()
+    local s = H.newState(ns, { owned = { squire = 200 } }) -- 100 dps
+    local r = G.Advance(s, 10, first)
+    truthy(r.kills > 0, "squires kill"); near(r.squireDealt, r.dealt)
+    local o = H.newState(ns, { owned = { squire = 200 } })
+    truthy(G.Advance(o, 10, first, true).kills > 0, "offline too")
+end)
+
+test("advance_splits_squire_share", function()
+    local s = H.newState(ns, { owned = { raider = 3, squire = 2 } }) -- 3 + 1 dps
+    s.boss.hp, s.boss.maxHp = 1e9, 1e9
+    local r = G.Advance(s, 2, first)
+    near(r.dealt, 8); near(r.squireDealt, 2)
+end)
+
+test("advance_without_damage_has_zero_squire_share", function()
+    local r = G.Advance(H.newState(ns), 5, first)
+    eq(r.squireDealt, 0)
+end)
+
+test("kill_bonus_fraction", function()
+    eq(G.KillBonusFraction(H.newState(ns)), 0.25)
+    near(G.KillBonusFraction(H.newState(ns, { owned = { lootcouncil = 3 } })), 0.40)
+end)
+
+test("loot_council_raises_kill_gold_not_damage", function()
+    local a = H.newState(ns); local b = H.newState(ns, { owned = { lootcouncil = 2 } })
+    a.boss.hp, b.boss.hp = 1, 1
+    G.Click(a, first); G.Click(b, first)
+    near(b.gold - a.gold, 0.10 * 60); eq(G.ClickDamage(b), 1)
+end)
+
+test("loot_council_bonus_scales_with_rally", function()
+    local s = H.newState(ns, { owned = { lootcouncil = 1 }, rally = 5 }); s.boss.hp = 1
+    G.Click(s, first)
+    near(s.gold, (1 + 0.30 * 60) * ns.Config.rallyGoldMultiplier)
+end)
+
+test("passive_dps_is_raiders_plus_squires", function()
+    near(G.PassiveDps(H.newState(ns, { owned = { raider = 3, squire = 2 } })), 4)
+end)
+
+test("squire_only_advance_has_no_raider_leftover", function()
+    -- fractional rates where dealt * a / a ~= dealt in floating point
+    for _, o in ipairs({ { squire = 26, gear = 25 }, { squire = 792, gear = 25 }, { squire = 288, gear = 3 } }) do
+        o.buff = 1
+        local s = H.newState(ns, { owned = o })
+        for _ = 1, 600 do
+            local r = G.Advance(s, 1 / 60, first)
+            eq(r.dealt - r.squireDealt, 0)
+        end
+    end
+end)

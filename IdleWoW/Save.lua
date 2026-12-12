@@ -105,11 +105,11 @@ function Save.LevelUp(db, rng)
     return gain
 end
 
--- Credits Raider progress for the time since the last logout (capped). Returns the report
+-- Credits Raider and Squire progress for the time since the last logout (capped). Returns the report
 -- { seconds, kills, gold } and stores it in state.away, or nil if there's nothing to credit.
 function Save.OfflineCredit(state, now, rng)
     if not isAmount(state.lastSeen) or not isAmount(now) or now <= state.lastSeen then return nil end
-    if ns.Game.RaiderDps(state) <= 0 then return nil end
+    if ns.Game.PassiveDps(state) <= 0 then return nil end
 
     local seconds = math.min(now - state.lastSeen, ns.Config.offlineCapSeconds)
     local r = ns.Game.Advance(state, seconds, rng, true)

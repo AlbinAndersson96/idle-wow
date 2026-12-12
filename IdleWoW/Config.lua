@@ -30,5 +30,6 @@ ns.Config = {
 
     -- Display
     defaultFacing = 20,          -- boss model rotation in degrees, unless a boss sets its own
-    raiderFloaterInterval = 1.0, -- Raider damage is grouped into one floating number this often
+    raiderFloaterInterval = 1.0, -- Raider and Squire damage are grouped into one floating number each this often
+    squireFloaterColor = { 0.4, 0.75, 1 }, -- light blue, apart from the grey Raider numbers
 }
