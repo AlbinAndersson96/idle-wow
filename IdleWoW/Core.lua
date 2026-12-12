@@ -34,6 +34,11 @@ local handlers = {
     onResetRequest = function()
         StaticPopup_Show("IDLEWOW_RESET")
     end,
+    onLevelUpRequest = function()
+        if Game.CanLevelUp(state) then
+            StaticPopup_Show("IDLEWOW_LEVELUP", Format.Percent(Game.LevelUpGain(state)))
+        end
+    end,
     onSeen = function(id)
         Game.MarkSeen(state, id)
         UI.Refresh()
@@ -51,7 +56,7 @@ local function reportAway(report)
 end
 
 StaticPopupDialogs["IDLEWOW_RESET"] = {
-    text = "Reset all IdleWoW progress?\nGold, XP, upgrades and Enhancements will be lost.",
+    text = "Reset all IdleWoW progress?\nGold, XP, upgrades, Enhancements and levels will be lost.",
     button1 = YES,
     button2 = NO,
     OnAccept = function()
@@ -59,6 +64,24 @@ StaticPopupDialogs["IDLEWOW_RESET"] = {
         Save.Reset(state)
         UI.AfterReset()
         print(PREFIX .. "progress reset.")
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
+StaticPopupDialogs["IDLEWOW_LEVELUP"] = {
+    text = "Level Up for a permanent +%s gold and XP?\nGold, XP, upgrades, Enhancements and kills will be reset.",
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function()
+        if not state then return end
+        local gain = Save.LevelUp(state)
+        if not gain then return end -- no longer available (e.g. reset while the popup was open)
+        UI.AfterReset()
+        print(PREFIX .. ("Level %d! Gold and XP gains are now +%s."):format(
+            state.level, Format.Percent(Game.LevelBonus(state))))
     end,
     timeout = 0,
     whileDead = true,
@@ -111,6 +134,15 @@ SlashCmdList.IDLEWOW = function(msg)
     msg = (msg or ""):lower()
     if msg:match("^%s*reset%s*$") then
         StaticPopup_Show("IDLEWOW_RESET")
+        return
+    end
+    if msg:match("^%s*levelup%s*$") then
+        if not state then return end
+        if Game.CanLevelUp(state) then
+            handlers.onLevelUpRequest()
+        else
+            print(PREFIX .. ("Leveling Up unlocks at %s XP."):format(Format.Short(ns.Config.levelUpXp)))
+        end
         return
     end
     if msg:match("^%s*tune") then

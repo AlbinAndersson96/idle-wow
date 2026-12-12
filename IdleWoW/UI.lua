@@ -24,6 +24,7 @@ local state, handlers
 local win, holder, overlay, model, fallbackIcon
 local goldText, rateText, xpText, nameText, hpFill, hpText, awayText
 local rallyIcon, rallyGlow, rallyText
+local levelUpButton
 local rows = {}
 
 -- Rallying Cry pop-up: seconds until the next one (nil = not scheduled yet), seconds the
@@ -206,6 +207,26 @@ local function createWindow()
     reset:SetPoint("TOPRIGHT", win, "TOPRIGHT", -28, -3)
     reset:SetText("Reset")
     reset:SetScript("OnClick", function() handlers.onResetRequest() end)
+
+    -- Level Up (prestige): shown once XP reaches the threshold; asks first (see Core).
+    levelUpButton = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+    levelUpButton.isLevelUpButton = true
+    levelUpButton:SetSize(110, 18)
+    levelUpButton:SetPoint("RIGHT", reset, "LEFT", -4, 0)
+    levelUpButton:SetScript("OnClick", function() handlers.onLevelUpRequest() end)
+    levelUpButton:SetScript("OnEnter", function(self)
+        local Game, c = ns.Game, ns.Config
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText("Level Up", 1, 1, 1)
+        GameTooltip:AddLine(("Permanent +%s gold and XP."):format(Format.Percent(Game.LevelUpGain(state))),
+            1, 0.82, 0, true)
+        GameTooltip:AddLine("Resets gold, XP, upgrades, Enhancements and kills.", 1, 0.3, 0.3, true)
+        GameTooltip:AddLine(("Next +%s at %s XP."):format(Format.Percent(c.levelUpStep),
+            Format.Short(Game.NextLevelUpXp(state))), 0.8, 0.8, 0.8)
+        GameTooltip:Show()
+    end)
+    levelUpButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    levelUpButton:Hide()
 end
 
 local function createLeftColumn()
@@ -571,6 +592,20 @@ function UI.IsShown()
     return win ~= nil and win:IsShown()
 end
 
+-- "3.20M / 10.00M XP" before the first Level Up is possible; then "47.10M XP", plus
+-- " · Level 2 (+7%)" once the player has leveled up.
+local function xpLineText()
+    local level = state.level or 0
+    if level == 0 and not ns.Game.CanLevelUp(state) then
+        return ("%s / %s XP"):format(Format.Short(state.xp), Format.Short(ns.Config.levelUpXp))
+    end
+    local text = Format.Short(state.xp) .. " XP"
+    if level > 0 then
+        text = text .. (" · Level %d (+%s)"):format(level, Format.Percent(ns.Game.LevelBonus(state)))
+    end
+    return text
+end
+
 function UI.Refresh()
     local Game = ns.Game
     goldText:SetText(Format.Short(state.gold) .. " gold")
@@ -581,7 +616,13 @@ function UI.Refresh()
     else
         rallyText:Hide()
     end
-    xpText:SetText(Format.Short(state.xp) .. " XP")
+    xpText:SetText(xpLineText())
+    if Game.CanLevelUp(state) then
+        levelUpButton:SetText("Level Up +" .. Format.Percent(Game.LevelUpGain(state)))
+        levelUpButton:Show()
+    else
+        levelUpButton:Hide()
+    end
 
     local boss = state.boss
     local pct = boss.maxHp > 0 and boss.hp / boss.maxHp or 0

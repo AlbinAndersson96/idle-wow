@@ -238,9 +238,9 @@ test("xp_shown_in_window", function()
     SlashCmdList.IDLEWOW("")
     local found = false
     for _, w in ipairs(Stub.allWidgets) do
-        if w._text == "12,480 XP" then found = true end
+        if w._text == "12,480 / 10.00M XP" then found = true end
     end
-    truthy(found, "window shows '12,480 XP'")
+    truthy(found, "window shows '12,480 / 10.00M XP'")
 end)
 
 test("no_kills_text_under_hp_bar", function()
@@ -434,4 +434,55 @@ test("rally_text_handles_fractional_multiplier", function()
     ns.Config.rallyGoldMultiplier = 1.5
     Stub.fire(icon, "OnClick", "LeftButton")
     eq(#findAll(function(w) return type(w._text) == "string" and w._text:find("x1%.5 gold") end), 1)
+end)
+
+-- Leveling Up in the window ------------------------------------------------------------
+
+local function levelUpButton() return findAll(function(w) return w.isLevelUpButton end)[1] end
+
+local function hasText(text)
+    for _, w in ipairs(Stub.allWidgets) do
+        if w._text == text and w._shown then return true end
+    end
+    return false
+end
+
+test("level_up_button_hidden_below_threshold", function()
+    setupCore({ xp = 3.2e6 }); SlashCmdList.IDLEWOW("")
+    truthy(levelUpButton(), "button exists"); eq(levelUpButton():IsShown(), false)
+    truthy(hasText("3.20M / 10.00M XP"), "XP line shows progress toward 10M")
+end)
+
+test("level_up_button_confirms_then_levels", function()
+    setupCore({ xp = 47e6, gold = 999, owned = { gear = 5 } }); SlashCmdList.IDLEWOW("")
+    local btn = levelUpButton(); eq(btn:IsShown(), true); eq(btn._text, "Level Up +4%")
+    truthy(hasText("47.00M XP"), "XP line without a level")
+    Stub.fire(btn, "OnEnter")
+    Stub.fire(btn, "OnLeave")
+    Stub.fire(btn, "OnClick", "LeftButton")
+    eq(Stub.popups[#Stub.popups], "IDLEWOW_LEVELUP"); eq(IdleWoWDB.gold, 999)
+    StaticPopupDialogs.IDLEWOW_LEVELUP.OnAccept()
+    eq(IdleWoWDB.level, 1); eq(IdleWoWDB.gold, 0); eq(next(IdleWoWDB.owned), nil)
+    eq(btn:IsShown(), false)
+    truthy(hasText("0 XP · Level 1 (+4%)"), "XP line shows level and bonus")
+    truthy(Stub.printed[#Stub.printed]:find("Level 1!"), "prints the new level")
+end)
+
+test("level_up_popup_accept_when_unavailable", function()
+    setupCore({ xp = 5e6, gold = 50 })
+    StaticPopupDialogs.IDLEWOW_LEVELUP.OnAccept()
+    eq(IdleWoWDB.gold, 50); eq(IdleWoWDB.level, 0)
+end)
+
+test("slash_levelup", function()
+    setupCore({ xp = 5e6 })
+    SlashCmdList.IDLEWOW("levelup"); eq(#Stub.popups, 0)
+    truthy(Stub.printed[#Stub.printed]:find("10.00M XP"), "explains when it unlocks")
+    setupCore({ xp = 12e6 })
+    SlashCmdList.IDLEWOW("levelup"); eq(Stub.popups[#Stub.popups], "IDLEWOW_LEVELUP")
+end)
+
+test("reset_popup_mentions_levels", function()
+    setupCore({})
+    truthy(StaticPopupDialogs.IDLEWOW_RESET.text:find("levels"), "reset text warns about levels")
 end)
