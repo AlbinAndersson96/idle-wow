@@ -9,12 +9,62 @@ local function owned(state, id)
     return state.owned[id] or 0
 end
 
+-- Enhancements -----------------------------------------------------------------
+
+local function enhancements()
+    return ns.Enhancements or {}
+end
+
+function Game.EnhancementById(id)
+    for _, e in ipairs(enhancements()) do
+        if e.id == id then return e end
+    end
+end
+
+function Game.HasEnhancement(state, id)
+    return state.enhancements ~= nil and state.enhancements[id] == true
+end
+
+-- An upgrade's per-copy value for effect `key`, boosted by bought Enhancements on it:
+-- (base + sum of parentEffectAdd) * product of parentEffectMult. nil if it has no such effect.
+function Game.EffectValue(state, upgrade, key)
+    local base = upgrade.effects[key]
+    if base == nil then return nil end
+    local add, mult = 0, 1
+    for _, e in ipairs(enhancements()) do
+        if e.parent == upgrade.id and Game.HasEnhancement(state, e.id) then
+            local a, m = e.effects.parentEffectAdd, e.effects.parentEffectMult
+            if a and a[key] then add = add + a[key] end
+            if m and m[key] then mult = mult * m[key] end
+        end
+    end
+    return (base + add) * mult
+end
+
+local function sumBoughtEffect(state, key)
+    local total = 0
+    for _, e in ipairs(enhancements()) do
+        if Game.HasEnhancement(state, e.id) and e.effects[key] then total = total + e.effects[key] end
+    end
+    return total
+end
+
+function Game.CritChance(state)
+    return math.min(1, sumBoughtEffect(state, "critChance"))
+end
+
+function Game.CritDamage(state)
+    return sumBoughtEffect(state, "critDamage")
+end
+
+-- Upgrade effects ----------------------------------------------------------------
+
 -- Sum of an additive effect over everything owned. Unknown ids in state.owned are ignored
 -- because we only walk the known upgrade list.
 local function sumEffect(state, key)
     local total = 0
     for _, u in ipairs(ns.Upgrades) do
-        local per = u.effects[key]
+        local per = Game.EffectValue(state, u, key)
         if per then total = total + per * owned(state, u.id) end
     end
     return total
@@ -23,7 +73,7 @@ end
 function Game.Multiplier(state)
     local m = 1
     for _, u in ipairs(ns.Upgrades) do
-        local per = u.effects.allDamageMult
+        local per = Game.EffectValue(state, u, "allDamageMult")
         if per then m = m * per ^ owned(state, u.id) end
     end
     return m

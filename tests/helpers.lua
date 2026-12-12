@@ -1,7 +1,7 @@
 -- Shared test helpers: load addon files into a namespace outside WoW, build states.
 local H = {}
 
-H.PURE = { "Config", "Upgrades", "Bosses", "Format", "Game", "Save" }
+H.PURE = { "Config", "Upgrades", "Enhancements", "Bosses", "Format", "Game", "Save" }
 
 -- Loads IdleWoW/<name>.lua for each name into one fresh namespace, the way the WoW
 -- client does (`...` = addonName, ns). Files that don't exist yet are skipped.
@@ -27,6 +27,7 @@ function H.newState(ns, overrides)
         xp = 0,
         kills = 0,
         owned = {},
+        enhancements = {},
         boss = { index = 1, hp = hp, maxHp = hp },
         respawn = 0,
     }

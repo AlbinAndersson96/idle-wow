@@ -81,3 +81,16 @@ end)
 test("raider_declares_dps_stat", function()
     eq(ns.Upgrades[2].currentStat, "raiderDps")
 end)
+
+test("enhancements_valid", function()
+    eq(#ns.Enhancements, 3)
+    local seen = {}
+    for _, e in ipairs(ns.Enhancements) do
+        truthy(type(e.id) == "string" and not seen[e.id], "unique id"); seen[e.id] = true
+        truthy(e.name and e.icon and e.description and e.parent, e.id .. " text")
+        truthy(e.requires > 0 and e.cost > 0 and type(e.effects) == "table", e.id .. " numbers")
+    end
+    eq(ns.Enhancements[1].id, "crusader"); eq(ns.Enhancements[1].requires, 10); eq(ns.Enhancements[1].cost, 2500)
+    eq(ns.Enhancements[2].id, "raidleader"); eq(ns.Enhancements[2].cost, 5000)
+    eq(ns.Enhancements[3].id, "greaterblessings"); eq(ns.Enhancements[3].requires, 5); eq(ns.Enhancements[3].cost, 25000)
+end)

@@ -9,6 +9,7 @@
 
 Config.lua
 Upgrades.lua
+Enhancements.lua
 Bosses.lua
 Format.lua
 Game.lua

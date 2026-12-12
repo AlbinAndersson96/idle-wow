@@ -159,3 +159,44 @@ test("total_spent_sums_all_purchases", function()
     local s = H.newState(ns, { owned = { gear = 2, buff = 1 } })
     near(G.TotalSpent(s), 15 + 17.25 + 500)
 end)
+
+-- Enhancements: boosted effect values ------------------------------------------
+
+test("raid_leader_doubles_raider_dps", function()
+    local s = H.newState(ns, { owned = { raider = 3 }, enhancements = { raidleader = true } })
+    eq(G.RaiderDps(s), 6)
+end)
+
+test("greater_blessings_makes_buffs_1_15", function()
+    local s = H.newState(ns, { owned = { buff = 2 }, enhancements = { greaterblessings = true } })
+    near(G.Multiplier(s), 1.3225)
+end)
+
+test("unbought_or_unknown_enhancements_do_nothing", function()
+    local s = H.newState(ns, { owned = { raider = 3 }, enhancements = { raidleader = false, nope = true } })
+    eq(G.RaiderDps(s), 3)
+end)
+
+test("crit_totals", function()
+    local s = H.newState(ns); eq(G.CritChance(s), 0); eq(G.CritDamage(s), 0)
+    s.enhancements.crusader = true; near(G.CritChance(s), 0.10); eq(G.CritDamage(s), 10)
+end)
+
+test("crit_chance_caps_at_one", function()
+    local extra = { id = "t1", parent = "gear", requires = 1, cost = 1, name = "t", icon = "t", description = "t",
+                    effects = { critChance = 0.95 } }
+    table.insert(ns.Enhancements, extra)
+    local s = H.newState(ns, { enhancements = { crusader = true, t1 = true } })
+    local ok, c = pcall(G.CritChance, s)
+    table.remove(ns.Enhancements)
+    truthy(ok, tostring(c)); eq(c, 1)
+end)
+
+test("enhancement_with_unknown_parent_ignored", function()
+    table.insert(ns.Enhancements, { id = "t2", parent = "nope", requires = 1, cost = 1, name = "t", icon = "t",
+        description = "t", effects = { parentEffectMult = { clickFlat = 100 } } })
+    local s = H.newState(ns, { owned = { gear = 1 }, enhancements = { t2 = true } })
+    local ok, d = pcall(G.ClickDamage, s)
+    table.remove(ns.Enhancements)
+    truthy(ok, tostring(d)); eq(d, 2)
+end)
