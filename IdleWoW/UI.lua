@@ -383,7 +383,10 @@ local function createRow(parent, upgrade, width)
     end
 
     row:SetScript("OnClick", function() handlers.onBuy(upgrade.id) end)
-    row:SetScript("OnEnter", showTooltip)
+    row:SetScript("OnEnter", function(self)
+        showTooltip(self)
+        if ns.Game.IsUpgradeNew(state, upgrade.id) then handlers.onSeen(upgrade.id) end
+    end)
     row:SetScript("OnLeave", hideTooltip)
     return row
 end
@@ -436,9 +439,11 @@ local function layoutList()
     local y = 0
     for _, row in ipairs(rows) do
         local id = row.upgrade.id
+        local rowVisible = Game.IsUpgradeVisible(state, id)
+        row:SetShown(rowVisible)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
-        y = y + ROW_H + ROW_GAP
+        if rowVisible then y = y + ROW_H + ROW_GAP end
 
         local visibleCount = #Game.VisibleEnhancements(state, id)
         if visibleCount == 0 then expanded[id] = nil end
@@ -543,9 +548,10 @@ function UI.Refresh()
         local affordable = Game.CanAfford(state, id)
         row.owned:SetText(state.owned[id] or 0)
         local current = currentStatText(row.upgrade)
-        if current then
-            row.name:SetText(("%s  |cffffffff(now %s)|r"):format(row.upgrade.name, current))
-        end
+        local text = row.upgrade.name
+        if current then text = ("%s  |cffffffff(now %s)|r"):format(text, current) end
+        if Game.IsUpgradeNew(state, id) then text = "|cff33ff33New!|r " .. text end
+        row.name:SetText(text)
         row.cost:SetText(Format.Short(math.ceil(Game.UpgradeCost(state, id))) .. " gold")
         if affordable then row.cost:SetTextColor(1, 0.82, 0) else row.cost:SetTextColor(1, 0.25, 0.25) end
         -- Dim only the row's own parts, so Enhancement markers stay bright.

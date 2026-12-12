@@ -22,7 +22,14 @@ local handlers = {
         end
     end,
     onBuy = function(id)
-        if Game.Buy(state, id) then UI.Refresh() end
+        if Game.Buy(state, id) then
+            Game.MarkSeen(state, id)
+            UI.Refresh()
+        end
+    end,
+    onSeen = function(id)
+        Game.MarkSeen(state, id)
+        UI.Refresh()
     end,
     onBuyEnhancement = function(id)
         if Game.BuyEnhancement(state, id) then UI.Refresh() end

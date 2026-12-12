@@ -323,3 +323,39 @@ test("crit_floater_is_bigger", function()
     truthy(crit._fontSize and crit._fontSize > 20, "crit uses a bigger font size")
     eq(normal._fontSize, nil)
 end)
+
+-- Hidden upgrades and "New!" in the window ------------------------------------------
+
+local function rowFor(id)
+    return findAll(function(w) return w.upgrade and w.upgrade.id == id end)[1]
+end
+
+test("hidden_upgrade_row_not_shown", function()
+    setupCore({ owned = { gear = 9 } }); SlashCmdList.IDLEWOW("")
+    eq(rowFor("gear"):IsShown(), true); eq(rowFor("raider"):IsShown(), false); eq(rowFor("buff"):IsShown(), false)
+end)
+
+test("new_marker_until_hovered", function()
+    local ns = setupCore({ owned = { gear = 9 } }); SlashCmdList.IDLEWOW("")
+    IdleWoWDB.owned.gear = 10
+    ns.UI.Refresh()
+    local raider = rowFor("raider")
+    eq(raider:IsShown(), true)
+    truthy(raider.name._text:find("New!"), "New! shown: " .. tostring(raider.name._text))
+    Stub.fire(raider, "OnEnter")
+    eq(IdleWoWDB.seen.raider, true)
+    truthy(not raider.name._text:find("New!"), "New! cleared after hover")
+end)
+
+test("buying_clears_new_marker", function()
+    local ns = setupCore({ owned = { gear = 10 }, gold = 1000, seen = { gear = true } }); SlashCmdList.IDLEWOW("")
+    Stub.fire(rowFor("raider"), "OnClick", "LeftButton")
+    eq(IdleWoWDB.owned.raider, 1); eq(IdleWoWDB.seen.raider, true)
+end)
+
+test("hidden_rows_take_no_space", function()
+    local ns = setupCore({ owned = { gear = 1 } }); SlashCmdList.IDLEWOW("")
+    local one = ns.UI._content._height
+    IdleWoWDB.owned.gear = 10; ns.UI.Refresh()
+    truthy(ns.UI._content._height > one, "list grew when Raider appeared")
+end)
