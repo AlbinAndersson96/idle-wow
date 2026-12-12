@@ -88,6 +88,10 @@ local function spawnFloater(text, x, y, big, crit)
         fs:SetTextColor(0.85, 0.85, 0.85)
     end
     fs:SetText(text)
+    if crit then -- crits are 40% bigger than normal hits
+        local path, size, flags = GameFontNormalHuge:GetFont()
+        fs:SetFont(path, size * 1.4, flags)
+    end
     fs.x, fs.y, fs.age, fs.baseAlpha = x, y, 0, big and 1 or 0.7
     fs:SetAlpha(fs.baseAlpha)
     fs:ClearAllPoints()
@@ -322,26 +326,35 @@ local function createRow(parent, upgrade, width)
     icon:SetTexture(upgrade.icon)
     icon:SetSize(36, 36)
     icon:SetPoint("LEFT", 5, 0)
-
-    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    row.name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, 0)
-    row.name:SetText(upgrade.name)
-
-    local desc = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    desc:SetPoint("LEFT", icon, "RIGHT", 8, -1)
-    desc:SetText(upgrade.description)
-
-    row.cost = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.cost:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 8, 0)
+    row.icon = icon
 
     row.owned = row:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     row.owned:SetPoint("RIGHT", -8, 0)
 
-    -- Expand button (+/-) with a purple count of visible Enhancements.
+    -- Expand button (+/-) at a fixed spot (room for a 4-digit owned count to its right), with
+    -- a purple count of visible Enhancements. Name and description stop before it.
     row.toggle = CreateFrame("Button", nil, row)
     row.toggle.toggleFor = upgrade.id
     row.toggle:SetSize(18, 18)
-    row.toggle:SetPoint("RIGHT", row.owned, "LEFT", -8, 0)
+    row.toggle:SetPoint("RIGHT", row, "RIGHT", -44, 0)
+
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    row.name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, 0)
+    row.name:SetPoint("RIGHT", row.toggle, "LEFT", -4, 0)
+    row.name:SetJustifyH("LEFT")
+    row.name:SetWordWrap(false)
+    row.name:SetText(upgrade.name)
+
+    row.desc = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.desc:SetPoint("LEFT", icon, "RIGHT", 8, -1)
+    row.desc:SetPoint("RIGHT", row.toggle, "LEFT", -4, 0)
+    row.desc:SetJustifyH("LEFT")
+    row.desc:SetWordWrap(false)
+    row.desc:SetText(upgrade.description)
+
+    row.cost = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.cost:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 8, 0)
+
     row.toggle:SetNormalTexture(PLUS_TEXTURE)
     row.toggle:SetScript("OnClick", function()
         expanded[upgrade.id] = (not expanded[upgrade.id]) or nil
@@ -535,7 +548,11 @@ function UI.Refresh()
         end
         row.cost:SetText(Format.Short(math.ceil(Game.UpgradeCost(state, id))) .. " gold")
         if affordable then row.cost:SetTextColor(1, 0.82, 0) else row.cost:SetTextColor(1, 0.25, 0.25) end
-        row:SetAlpha(affordable and 1 or 0.5)
+        -- Dim only the row's own parts, so Enhancement markers stay bright.
+        local alpha = affordable and 1 or 0.5
+        for _, region in ipairs({ row.icon, row.name, row.desc, row.cost, row.owned }) do
+            region:SetAlpha(alpha)
+        end
     end
     layoutList()
 end

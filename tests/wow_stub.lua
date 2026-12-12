@@ -22,6 +22,16 @@ local function widget(kind, name, parent)
         SetCamDistanceScale = function(self, v) self._zoom = v end,
         SetFacing = function(self, v) self._facing = v end,
         SetHeight = function(self, h) self._height = h end,
+        SetPoint = function(self, point, rel, ...)
+            self._points = self._points or {}
+            self._points[#self._points + 1] = { point, rel, ... }
+        end,
+        ClearAllPoints = function(self) self._points = {} end,
+        SetAlpha = function(self, a) self._alpha = a end,
+        SetScale = function(self, s) self._scale = s end,
+        SetFont = function(self, path, size) self._fontSize = size end,
+        SetFontObject = function(self, f) self._fontSize = nil end,
+        GetFont = function() return "Fonts\\FRIZQT__.TTF", 20, "" end,
         SetSize = function(self, w, h) self._width, self._height = w, h end,
         HasAnimation = function() return true end,
         GetAlpha = function() return 1 end,
@@ -84,6 +94,7 @@ function Stub.install()
     end
     _G.UIParent = widget("Frame", "UIParent")
     _G.GameTooltip = widget("GameTooltip", "GameTooltip")
+    _G.GameFontNormalHuge = widget("Font", "GameFontNormalHuge")
     _G.UISpecialFrames = {}
     _G.SlashCmdList = {}
     _G.GetCursorPosition = function() return Stub.cursor[1], Stub.cursor[2] end

@@ -290,3 +290,36 @@ test("crit_floater", function()
     ns.UI.ShowHit(110, false, true)
     eq(#findAll(function(w) return w._text == "110!" end), 1)
 end)
+
+local function anchoredTo(w, target)
+    for _, p in ipairs(w._points or {}) do if p[2] == target then return true end end
+    return false
+end
+
+test("toggle_has_fixed_spot_and_text_stops_before_it", function()
+    setupCore({ owned = { raider = 10 } }); SlashCmdList.IDLEWOW("")
+    local t = findAll(function(w) return w.toggleFor == "raider" end)[1]
+    local row = t._parent
+    truthy(anchoredTo(t, row), "toggle anchored to the row itself, not the owned count")
+    truthy(anchoredTo(row.name, t), "name is bounded by the toggle")
+    truthy(anchoredTo(row.desc, t), "description is bounded by the toggle")
+end)
+
+test("unaffordable_row_keeps_enhancement_markers_bright", function()
+    setupCore({ owned = { gear = 10 }, gold = 0 }); SlashCmdList.IDLEWOW("")
+    local t = findAll(function(w) return w.toggleFor == "gear" end)[1]
+    local row = t._parent
+    eq(row.icon._alpha, 0.5)
+    truthy(row._alpha ~= 0.5, "whole row not dimmed")
+    truthy(t._alpha ~= 0.5 and row.badge._alpha ~= 0.5, "toggle and badge stay bright")
+end)
+
+test("crit_floater_is_bigger", function()
+    local ns = setupCore({}); SlashCmdList.IDLEWOW("")
+    ns.UI.ShowHit(110, false, true)
+    ns.UI.ShowHit(5, false, false)
+    local crit = findAll(function(w) return w._text == "110!" end)[1]
+    local normal = findAll(function(w) return w._text == "5" end)[1]
+    truthy(crit._fontSize and crit._fontSize > 20, "crit uses a bigger font size")
+    eq(normal._fontSize, nil)
+end)
