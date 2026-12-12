@@ -416,3 +416,19 @@ test("loot_council_bonus_scales_with_rally", function()
     G.Click(s, first)
     near(s.gold, (1 + 0.30 * 60) * ns.Config.rallyGoldMultiplier)
 end)
+
+test("passive_dps_is_raiders_plus_squires", function()
+    near(G.PassiveDps(H.newState(ns, { owned = { raider = 3, squire = 2 } })), 4)
+end)
+
+test("squire_only_advance_has_no_raider_leftover", function()
+    -- fractional rates where dealt * a / a ~= dealt in floating point
+    for _, o in ipairs({ { squire = 26, gear = 25 }, { squire = 792, gear = 25 }, { squire = 288, gear = 3 } }) do
+        o.buff = 1
+        local s = H.newState(ns, { owned = o })
+        for _ = 1, 600 do
+            local r = G.Advance(s, 1 / 60, first)
+            eq(r.dealt - r.squireDealt, 0)
+        end
+    end
+end)

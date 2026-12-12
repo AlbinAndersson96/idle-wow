@@ -529,3 +529,9 @@ test("loot_council_row_shows_percent", function()
     SlashCmdList.IDLEWOW("")
     truthy(textMatching("^Loot Council.*now 40%%"), "Loot Council row shows 'now 40%'")
 end)
+
+test("gold_rate_counts_squires", function()
+    setupCore({ owned = { squire = 4, gear = 2 } }) -- 6 dps, all Squire
+    SlashCmdList.IDLEWOW("")
+    truthy(textMatching("^%+6/sec"), "rate shows +6/sec")
+end)
