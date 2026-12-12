@@ -1,7 +1,7 @@
 # Enhancements: design
 
 **Date:** 2026-12-12
-**Status:** awaiting approval
+**Status:** approved 2026-12-12
 **Builds on:** `docs/superpowers/specs/2026-12-11-idlewow-design.md` (the IdleWoW game, as shipped on `master`)
 
 ## Intent
